@@ -30,6 +30,16 @@ export const ICONS = {
   scramble: '<rect x="3" y="9" width="13" height="16" rx="3"/><rect x="20" y="11" width="13" height="16" rx="3" transform="rotate(8 26 19)"/><path d="M8 20l2-6 2 6M9 18h2"/>',
   memory: '<rect x="4" y="9" width="14" height="19" rx="3"/><rect x="18" y="7" width="14" height="19" rx="3"/><path d="M25 12v9"/>',
   mathduel: '<path d="M6 11h10M11 6v10M20 22l9 9M29 22l-9 9"/>',
+  art: '<path d="M18 4C10 4 5 10 5 17c0 8 8 14 12 14 3 0 3-3 2-5s0-4 3-4h4c4 0 6-3 6-6 0-7-6-12-14-12z"/><circle cx="12" cy="15" r="2"/><circle cx="17" cy="9.500" r="2"/><circle cx="24" cy="12" r="2"/>',
+  puzzle: '<path d="M6 9h7a3.500 3.500 0 017 0h8v8a3.500 3.500 0 010 7v7H6z"/>',
+  draw: '<path d="M6 30l2-8L24 6l6 6L14 28zM20 10l6 6"/>',
+  paint: '<path d="M7 29c4 0 6-2 6-5 0-2 3-4 5-6l9-9a3 3 0 00-4-4l-9 9c-2 2-3 3-3 5 0 3-2 7-4 7z"/>',
+  bynumber: T('123', 15),
+  slide: '<rect x="5" y="5" width="11" height="11" rx="2.500"/><rect x="20" y="5" width="11" height="11" rx="2.500"/><rect x="5" y="20" width="11" height="11" rx="2.500"/>',
+  jigsaw: '<path d="M6 9h7a3.500 3.500 0 017 0h8v8a3.500 3.500 0 010 7v7H6z"/>',
+  sudoku: '<rect x="5" y="5" width="26" height="26" rx="3"/><path d="M18 5v26M5 18h26"/><circle cx="11.500" cy="11.500" r="1.800" fill="currentColor"/><circle cx="24.500" cy="24.500" r="1.800" fill="currentColor"/>',
+  maze: '<path d="M5 5h26v26H5zM5 13h14M13 21h18M13 21v-4M23 13v4M23 27v-6"/>',
+  wordsearch: '<circle cx="15" cy="15" r="9"/><path d="M22 22l9 9M10 15h10"/>',
   rps: T('✊✌️', 17),
   whack: T('🐹', 26),
   taprace: T('🏁', 26),
@@ -96,3 +106,8 @@ export function confetti() {
     if (age < 2200) raf = requestAnimationFrame(step); else x.clearRect(0, 0, innerWidth, innerHeight);
   })(t0);
 }
+
+/* ---------- ages and levels ---------- */
+export const LEVELS = ['starter', 'easy', 'medium', 'hard'];
+export const LEVEL_NAMES = { starter: 'Starter', easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+export const levelForAge = (a) => (a <= 5 ? 'starter' : a <= 7 ? 'easy' : a <= 9 ? 'medium' : 'hard');

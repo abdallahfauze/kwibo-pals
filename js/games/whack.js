@@ -1,7 +1,7 @@
 import { rand } from '../ui.js';
 const SECS = 20;
 export default {
-  id: 'whack', name: 'Whack-a-Mole', cat: 'quick', blurb: 'Tap the moles on your side', levels: true, modes: ['cpu', 'two'],
+  id: 'whack', name: 'Whack-a-Mole', cat: 'quick', blurb: 'Tap the moles on your side', minAge: 4, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
     const pts = [0, 0]; let over = false, left = SECS, started = false;
     const skill = { easy: 0.35, medium: 0.55, hard: 0.78 }[ctx.level];

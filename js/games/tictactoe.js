@@ -21,7 +21,7 @@ function cpuMove(b, me, level) {
   return pick(f);
 }
 export default {
-  id: 'tictactoe', name: 'Tic-tac-toe', cat: 'board', blurb: 'Three in a row wins', levels: true, modes: ['cpu', 'two'],
+  id: 'tictactoe', name: 'Tic-tac-toe', cat: 'board', blurb: 'Three in a row wins', minAge: 4, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
     const b = Array(9).fill(null); let turn = ctx.first, over = false;
     root.innerHTML = `<div class="grid3">${b.map((_, i) => `<button class="cell" data-i="${i}" aria-label="Square ${i + 1}"></button>`).join('')}</div>`;

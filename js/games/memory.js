@@ -1,15 +1,15 @@
 import { shuffle, rand, pick } from '../ui.js';
 const FACES = ['🐶','🐱','🐸','🦊','🐼','🐵','🦁','🐙','🐢','🦄','🍎','🍌'];
 export default {
-  id: 'memory', name: 'Memory Match', cat: 'brain', blurb: 'Find the matching pairs', levels: true, modes: ['cpu', 'two'],
+  id: 'memory', name: 'Memory Match', cat: 'brain', blurb: 'Find the matching pairs', minAge: 4, lv4: true, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
-    const pairs = ctx.level === 'hard' ? 10 : 8, cols = 4;
+    const pairs = { starter: 3, easy: 6, medium: 8, hard: 10 }[ctx.level], cols = ctx.level === 'starter' ? 3 : 4;
     const deck = shuffle([...FACES.slice(0, pairs), ...FACES.slice(0, pairs)]);
     const state = deck.map(() => 'down'); // down | up | done
     const known = new Set(); const owner = [];
     let turn = ctx.first, picked = [], busy = false, pts = [0, 0], over = false;
-    const recall = { easy: 0.35, medium: 0.7, hard: 0.95 }[ctx.level];
-    root.innerHTML = `<div class="mem">${deck.map((f, i) => `<button class="card3d" data-i="${i}" aria-label="Card ${i + 1}"><div><span class="back">?</span><span class="face">${f}</span></div></button>`).join('')}</div>`;
+    const recall = { starter: 0.2, easy: 0.35, medium: 0.7, hard: 0.95 }[ctx.level];
+    root.innerHTML = `<div class="mem" style="grid-template-columns:repeat(${cols},1fr)">${deck.map((f, i) => `<button class="card3d" data-i="${i}" aria-label="Card ${i + 1}"><div><span class="back">?</span><span class="face">${f}</span></div></button>`).join('')}</div>`;
     const els = [...root.querySelectorAll('.card3d')];
     const isCpu = (p) => ctx.cpu && p === 1;
     function turnUI() { ctx.setTurn(turn); ctx.setSub(pts.map((p) => `${p} pair${p === 1 ? '' : 's'}`)); ctx.setStatus(isCpu(turn) ? 'Robo is looking…' : `${ctx.names[turn]}: flip two cards`); ctx.mood(isCpu(turn) ? 'think' : 'happy'); }

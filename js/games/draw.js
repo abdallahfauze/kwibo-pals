@@ -1,7 +1,7 @@
 import { COLORS, swatches, download } from './artui.js';
 const SIZES = [['Thin', 0.008], ['Medium', 0.02], ['Fat', 0.045]];
 export default {
-  id: 'draw', name: 'Free Draw', cat: 'art', solo: true, blurb: 'A blank page to draw on',
+  id: 'draw', name: 'Free Draw', cat: 'art', minAge: 4, solo: true, blurb: 'A blank page to draw on',
   mount(root, ctx) {
     root.innerHTML = `<div class="art"><div class="paper"><canvas id="cv" aria-label="Drawing area"></canvas></div>
       ${swatches(COLORS.slice(0, 11), false)}

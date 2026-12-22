@@ -37,7 +37,7 @@ function cpuMove(b, me, level) {
   return pick(picks);
 }
 export default {
-  id: 'connect4', name: 'Connect Four', cat: 'board', blurb: 'Drop discs, get four in a row', levels: true, modes: ['cpu', 'two'],
+  id: 'connect4', name: 'Connect Four', cat: 'board', blurb: 'Drop discs, get four in a row', minAge: 5, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
     const b = emptyB(); let turn = ctx.first, over = false, busy = false;
     root.innerHTML = `<div class="c4wrap"><div class="c4">${Array.from({ length: C }, (_, c) => `<button class="c4col" data-c="${c}" aria-label="Drop in column ${c + 1}">${Array.from({ length: R }, () => '<div class="disc"></div>').join('')}</button>`).join('')}</div></div>`;

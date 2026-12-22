@@ -1,13 +1,14 @@
 import { shuffle, rand, pick } from '../ui.js';
 import { ALL } from './words.js';
-const PER = 4, TIME = 25;
+const PER = 4;
 const scr = (w) => { let s; let n = 0; do { s = shuffle([...w]).join(''); n++; } while (s === w && n < 20); return s; };
 export default {
-  id: 'scramble', name: 'Word Scramble', cat: 'word', blurb: 'Unjumble the letters', levels: true, modes: ['cpu', 'two'],
+  id: 'scramble', name: 'Word Scramble', cat: 'word', blurb: 'Unjumble the letters', minAge: 6, lv4: true, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
-    const pool = shuffle(ALL.filter((x) => x.w.length <= (ctx.level === 'easy' ? 5 : ctx.level === 'medium' ? 7 : 9)));
+    const maxLen = { starter: 4, easy: 5, medium: 7, hard: 10 }[ctx.level], TIME = { starter: 45, easy: 30, medium: 25, hard: 25 }[ctx.level];
+    const pool = shuffle(ALL.filter((x) => x.w.length <= maxLen && x.w.length >= (ctx.level === 'hard' ? 6 : 3)));
     const pts = [0, 0]; let turn = ctx.first, n = 0, timerId = 0, left = TIME, cur = null, built = [], over = false;
-    const skill = { easy: 0.4, medium: 0.65, hard: 0.85 }[ctx.level];
+    const skill = { starter: 0.3, easy: 0.4, medium: 0.65, hard: 0.85 }[ctx.level];
     const isCpu = (p) => ctx.cpu && p === 1;
     function next() {
       if (n >= PER * 2) { over = true; ctx.end({ winner: pts[0] === pts[1] ? -1 : pts[0] > pts[1] ? 0 : 1 }); return; }

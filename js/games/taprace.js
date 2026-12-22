@@ -1,5 +1,5 @@
 export default {
-  id: 'taprace', name: 'Tap Race', cat: 'quick', blurb: 'Tap fastest to reach the flag', levels: true, modes: ['cpu', 'two'],
+  id: 'taprace', name: 'Tap Race', cat: 'quick', blurb: 'Tap fastest to reach the flag', minAge: 4, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
     const GOAL = 40, pts = [0, 0]; let live = false, over = false;
     const gap = { easy: 300, medium: 230, hard: 175 }[ctx.level];

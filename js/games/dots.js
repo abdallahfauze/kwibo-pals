@@ -1,7 +1,7 @@
 import { pick, rand } from '../ui.js';
 const N = 4, S = 64, M = 26, W = N * S + M * 2;
 export default {
-  id: 'dots', name: 'Dots & Boxes', cat: 'board', blurb: 'Close boxes to win them', levels: true, modes: ['cpu', 'two'],
+  id: 'dots', name: 'Dots & Boxes', cat: 'board', blurb: 'Close boxes to win them', minAge: 6, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
     const taken = {}; // key -> player
     const boxes = {}; let turn = ctx.first, over = false, pts = [0, 0], lock = false;

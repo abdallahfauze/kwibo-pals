@@ -1,5 +1,5 @@
-import { PICTURES, NUM } from './pictures.js';
-import { rand, pick, shuffle, store, esc } from '../ui.js';
+import { picturesFor, NUM } from './pictures.js';
+import { rand, pick, shuffle, store, esc, LEVELS, LEVEL_NAMES, levelForAge } from '../ui.js';
 import { WORDS } from './words.js';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -10,14 +10,14 @@ function pictureUrl(pic) {
 // Every puzzle shares this shell: level pills, timer, best time, "New puzzle".
 function shell(def) {
   return {
-    id: def.id, name: def.name, cat: 'puzzle', solo: true, blurb: def.blurb,
+    id: def.id, name: def.name, cat: 'puzzle', solo: true, blurb: def.blurb, minAge: def.minAge || 4,
     mount(root, ctx) {
-      let level = store.get('plvl.' + def.id, 'easy'), t0 = 0, tick = 0, done = false;
+      let level = store.get('plvl.' + def.id, null) || levelForAge(ctx.age), t0 = 0, tick = 0, done = false;
       const stop = () => clearInterval(tick); ctx.cleanup(stop);
       function build() {
         stop(); done = false;
-        const bestKey = `best.${def.id}.${level}`, best = store.get(bestKey, 0);
-        root.innerHTML = `<div class="pz"><div class="row">${['easy', 'medium', 'hard'].map((l) => `<button class="pill" data-l="${l}" aria-pressed="${l === level}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
+        const bestKey = `best.${ctx.uid}.${def.id}.${level}`, best = store.get(bestKey, 0);
+        root.innerHTML = `<div class="pz"><div class="row">${LEVELS.map((l) => `<button class="pill" data-l="${l}" aria-pressed="${l === level}">${LEVEL_NAMES[l]}</button>`).join('')}</div>
           <div class="row pzbar" style="gap:18px;font-weight:800"><span>Time <b id="tm">0:00</b></span><span id="info"></span><span>Best <b>${best ? fmt(best) : '-'}</b></span></div>
           <div class="pz" id="area"></div><div class="row"><button class="pill" id="newp">New puzzle</button></div></div>`;
         root.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { level = b.dataset.l; store.set('plvl.' + def.id, level); ctx.sfx('tap'); build(); }));
@@ -46,11 +46,11 @@ function shell(def) {
 export const slide = shell({
   id: 'slide', name: 'Sliding Tiles', blurb: 'Slide the tiles to make the picture', hint: 'Tap a tile next to the gap to slide it',
   build(el, level, api) {
-    const n = { easy: 3, medium: 4, hard: 5 }[level], pic = pick(PICTURES), url = pictureUrl(pic);
+    const n = { starter: 3, easy: 3, medium: 4, hard: 5 }[level], pic = pick(picturesFor(level)), url = pictureUrl(pic);
     let pos = Array.from({ length: n * n }, (_, i) => i); // pos[slot] = tile id; tile n*n-1 is the gap
     let blank = n * n - 1, last = -1, moves = 0;
     const nb = (b) => { const r = Math.floor(b / n), c = b % n, o = []; if (r > 0) o.push(b - n); if (r < n - 1) o.push(b + n); if (c > 0) o.push(b - 1); if (c < n - 1) o.push(b + 1); return o; };
-    for (let i = 0; i < n * n * 14; i++) { const o = nb(blank).filter((x) => x !== last); const m = pick(o); [pos[blank], pos[m]] = [pos[m], pos[blank]]; last = blank; blank = m; }
+    for (let i = 0; i < (level === 'starter' ? 7 : n * n * 14); i++) { const o = nb(blank).filter((x) => x !== last); const m = pick(o); [pos[blank], pos[m]] = [pos[m], pos[blank]]; last = blank; blank = m; }
     if (pos.every((v, i) => v === i)) { [pos[blank], pos[blank - 1]] = [pos[blank - 1], pos[blank]]; blank--; }
     el.innerHTML = `<div class="board-sq slide" role="group" aria-label="Sliding puzzle"></div>`;
     const bd = el.firstChild, pct = 100 / n;
@@ -70,10 +70,10 @@ export const slide = shell({
 export const jigsaw = shell({
   id: 'jigsaw', name: 'Jigsaw', blurb: 'Swap the pieces to rebuild the picture', hint: 'Tap one piece, then another, to swap them',
   build(el, level, api) {
-    const n = { easy: 3, medium: 4, hard: 5 }[level], pic = pick(PICTURES), url = pictureUrl(pic);
-    let perm; do perm = shuffle(Array.from({ length: n * n }, (_, i) => i)); while (perm.every((v, i) => v === i) || perm.filter((v, i) => v === i).length > 1);
+    const n = { starter: 2, easy: 3, medium: 4, hard: 5 }[level], pic = pick(picturesFor(level)), url = pictureUrl(pic);
+    let perm; do perm = shuffle(Array.from({ length: n * n }, (_, i) => i)); while (perm.every((v, i) => v === i) || perm.filter((v, i) => v === i).length > (n === 2 ? 0 : 1));
     let sel = -1, swaps = 0;
-    el.innerHTML = `<div class="board-sq jig" style="grid-template-columns:repeat(${n},1fr)">${perm.map((_, i) => `<div class="slot" data-s="${i}" role="button" tabindex="0" aria-label="Piece ${i + 1}"><div class="pc"></div></div>`).join('')}</div>`;
+    el.innerHTML = `${level === 'hard' ? '' : `<img alt="The finished picture" src="${url}" style="width:84px;height:84px;border-radius:12px;background:#fff;border:2px solid var(--line)">`}<div class="board-sq jig" style="grid-template-columns:repeat(${n},1fr)">${perm.map((_, i) => `<div class="slot" data-s="${i}" role="button" tabindex="0" aria-label="Piece ${i + 1}"><div class="pc"></div></div>`).join('')}</div>`;
     const slots = [...el.querySelectorAll('.slot')];
     const paint = () => slots.forEach((s, i) => { const p = perm[i], pc = s.firstChild; pc.style.backgroundImage = `url("${url}")`; pc.style.setProperty('--bsz', `${n * 100}% ${n * 100}%`); pc.style.backgroundSize = `${n * 100}% ${n * 100}%`; pc.style.backgroundPosition = `${(p % n) / (n - 1) * 100}% ${Math.floor(p / n) / (n - 1) * 100}%`; s.classList.toggle('ok', p === i); pc.classList.toggle('sel', sel === i); });
     const tap = (i) => {
@@ -88,36 +88,39 @@ export const jigsaw = shell({
   },
 });
 
-/* ---------- mini sudoku 4x4 ---------- */
+/* ---------- sudoku: 4x4 (three levels) and 6x6 ---------- */
 export const sudoku = shell({
-  id: 'sudoku', name: 'Mini Sudoku', blurb: 'Fill 1 to 4 once in every row, column and box', hint: 'Tap a square, then a number',
+  id: 'sudoku', name: 'Mini Sudoku', blurb: 'Fill each number once in every row, column and box', hint: 'Tap a square, then a number', minAge: 6,
   build(el, level, api) {
-    const rows = shuffle([0, 1]).flatMap((b) => shuffle([0, 1]).map((r) => b * 2 + r)), cols = shuffle([0, 1]).flatMap((b) => shuffle([0, 1]).map((c) => b * 2 + c)), dig = shuffle([1, 2, 3, 4]);
-    const sol = rows.map((r) => cols.map((c) => dig[(2 * (r % 2) + Math.floor(r / 2) + c) % 4]));
-    const g = sol.map((r) => r.slice()), given = Array.from({ length: 16 }, () => true);
-    const hide = { easy: 6, medium: 8, hard: 10 }[level]; shuffle([...Array(16).keys()]).slice(0, hide).forEach((i) => { g[Math.floor(i / 4)][i % 4] = 0; given[i] = false; });
+    const six = level === 'hard', N = six ? 6 : 4, br = 2, bc = six ? 3 : 2, hide = { starter: 3, easy: 6, medium: 9, hard: 16 }[level];
+    const bandR = shuffle([...Array(N / br).keys()]).flatMap((b) => shuffle([...Array(br).keys()]).map((r) => b * br + r));
+    const bandC = shuffle([...Array(N / bc).keys()]).flatMap((b) => shuffle([...Array(bc).keys()]).map((c) => b * bc + c));
+    const dig = shuffle(Array.from({ length: N }, (_, i) => i + 1));
+    const g = bandR.map((r) => bandC.map((c) => dig[(bc * (r % br) + Math.floor(r / br) + c) % N]));
+    const given = Array(N * N).fill(true); shuffle([...Array(N * N).keys()]).slice(0, hide).forEach((i) => { g[Math.floor(i / N)][i % N] = 0; given[i] = false; });
     let sel = -1;
-    el.innerHTML = `<div class="sud" role="grid" aria-label="Sudoku">${g.flat().map((v, i) => `<div class="c ${given[i] ? 'g' : ''} ${i % 4 === 1 ? 'b2' : ''} ${Math.floor(i / 4) === 1 ? 'r2' : ''}" data-i="${i}" role="gridcell" tabindex="0"></div>`).join('')}</div>
-      <div class="numpad">${[1, 2, 3, 4].map((v) => `<button class="btn" data-v="${v}">${v}</button>`).join('')}<button class="btn ghost" data-v="0" aria-label="Erase">⌫</button></div>`;
-    const cells = [...el.querySelectorAll('.c')];
-    const conflicts = () => { const bad = new Set(); const grp = []; for (let k = 0; k < 4; k++) { grp.push([0, 1, 2, 3].map((c) => k * 4 + c), [0, 1, 2, 3].map((r) => r * 4 + k)); const br = Math.floor(k / 2) * 2, bc = (k % 2) * 2; grp.push([0, 1, 2, 3].map((q) => (br + Math.floor(q / 2)) * 4 + bc + (q % 2))); }
-      grp.forEach((cs) => cs.forEach((a) => cs.forEach((b) => { if (a < b && g[Math.floor(a / 4)][a % 4] && g[Math.floor(a / 4)][a % 4] === g[Math.floor(b / 4)][b % 4]) { bad.add(a); bad.add(b); } }))); return bad; };
-    const draw = () => { const bad = conflicts(); cells.forEach((c, i) => { const v = g[Math.floor(i / 4)][i % 4]; c.textContent = v || ''; c.classList.toggle('sel', i === sel); c.classList.toggle('bad', bad.has(i)); }); return bad; };
+    el.innerHTML = `<div class="sud" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${six ? 420 : 360}px,calc(100dvh - 400px))" role="grid" aria-label="Sudoku">${g.flat().map((v, i) => { const r = Math.floor(i / N), c = i % N; return `<div class="c ${given[i] ? 'g' : ''} ${c % bc === bc - 1 && c < N - 1 ? 'b2' : ''} ${r % br === br - 1 && r < N - 1 ? 'r2' : ''}" style="${six ? 'font-size:24px' : ''}" data-i="${i}" role="gridcell" tabindex="0"></div>`; }).join('')}</div>
+      <div class="numpad">${Array.from({ length: N }, (_, k) => `<button class="btn" data-v="${k + 1}">${k + 1}</button>`).join('')}<button class="btn ghost" data-v="0" aria-label="Erase">⌫</button></div>`;
+    const cells = [...el.querySelectorAll('.c')], val = (i) => g[Math.floor(i / N)][i % N];
+    const groups = []; for (let k = 0; k < N; k++) { groups.push(Array.from({ length: N }, (_, c) => k * N + c), Array.from({ length: N }, (_, r) => r * N + k)); }
+    for (let r0 = 0; r0 < N; r0 += br) for (let c0 = 0; c0 < N; c0 += bc) { const cs = []; for (let a = 0; a < br; a++) for (let d = 0; d < bc; d++) cs.push((r0 + a) * N + c0 + d); groups.push(cs); }
+    const conflicts = () => { const bad = new Set(); groups.forEach((cs) => cs.forEach((a) => cs.forEach((b) => { if (a < b && val(a) && val(a) === val(b)) { bad.add(a); bad.add(b); } }))); return bad; };
+    const draw = () => { const bad = conflicts(); cells.forEach((c, i) => { c.textContent = val(i) || ''; c.classList.toggle('sel', i === sel); c.classList.toggle('bad', bad.has(i)); }); return bad; };
     cells.forEach((c, i) => c.addEventListener('click', () => { if (given[i]) return; sel = i; api.ctx.sfx('tap'); draw(); }));
     el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
-      if (sel < 0) { api.ctx.setStatus('Tap a square first'); return; } g[Math.floor(sel / 4)][sel % 4] = +b.dataset.v; api.ctx.sfx(+b.dataset.v ? 'pop' : 'tap'); const bad = draw();
+      if (sel < 0) { api.ctx.setStatus('Tap a square first'); return; } g[Math.floor(sel / N)][sel % N] = +b.dataset.v; api.ctx.sfx(+b.dataset.v ? 'pop' : 'tap'); const bad = draw();
       if (bad.size) { api.ctx.mood('think'); api.ctx.setStatus('Two of the same number are touching in red'); } else api.ctx.setStatus('Tap a square, then a number');
       if (!bad.size && g.flat().every((v) => v)) api.win();
     }));
-    draw(); api.info('');
+    draw(); api.info(`${N} by ${N}`);
   },
 });
 
 /* ---------- maze ---------- */
 export const maze = shell({
-  id: 'maze', name: 'Maze', blurb: 'Find the way to the star', hint: 'Drag your finger from the dot to the star',
+  id: 'maze', name: 'Maze', blurb: 'Find the way to the star', hint: 'Drag your finger from the dot to the star (or use the arrows)',
   build(el, level, api) {
-    const n = { easy: 6, medium: 9, hard: 12 }[level], S = 20, M = 4, W = n * S + M * 2;
+    const n = { starter: 4, easy: 6, medium: 9, hard: 14 }[level], S = 20, M = 4, W = n * S + M * 2;
     const R = Array.from({ length: n }, () => Array(n).fill(true)), B = Array.from({ length: n }, () => Array(n).fill(true)), seen = Array.from({ length: n }, () => Array(n).fill(false));
     const stack = [[0, 0]]; seen[0][0] = true;
     while (stack.length) { const [r, c] = stack[stack.length - 1]; const o = [[r - 1, c, 'u'], [r + 1, c, 'd'], [r, c - 1, 'l'], [r, c + 1, 'r']].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && !seen[a][b]);
@@ -161,11 +164,11 @@ export const maze = shell({
 
 /* ---------- word search ---------- */
 export const wordsearch = shell({
-  id: 'wordsearch', name: 'Word Search', blurb: 'Find the hidden words', hint: 'Drag across the letters to circle a word',
+  id: 'wordsearch', name: 'Word Search', blurb: 'Find the hidden words', minAge: 6, hint: 'Drag across the letters to circle a word',
   build(el, level, api) {
-    const n = { easy: 7, medium: 9, hard: 10 }[level], count = { easy: 5, medium: 6, hard: 8 }[level];
-    const dirs = level === 'easy' ? [[0, 1], [1, 0]] : level === 'medium' ? [[0, 1], [1, 0], [1, 1]] : [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1], [-1, 1]];
-    const pool = shuffle(Object.values(WORDS).flat().filter((w) => w.length >= 3 && w.length <= n)).slice(0, count);
+    const n = { starter: 5, easy: 7, medium: 9, hard: 11 }[level], count = { starter: 3, easy: 5, medium: 6, hard: 9 }[level];
+    const dirs = level === 'starter' ? [[0, 1]] : level === 'easy' ? [[0, 1], [1, 0]] : level === 'medium' ? [[0, 1], [1, 0], [1, 1]] : [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1], [-1, 1]];
+    const pool = shuffle(Object.values(WORDS).flat().filter((w) => w.length >= 3 && w.length <= (level === 'starter' ? 4 : n))).slice(0, count);
     const g = Array.from({ length: n }, () => Array(n).fill('')); const placed = [];
     for (const w of pool) { for (let t = 0; t < 300; t++) { const [dr, dc] = pick(dirs), r = rand(n), c = rand(n), er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1); if (er < 0 || ec < 0 || er >= n || ec >= n) continue; let ok = true; for (let k = 0; k < w.length; k++) { const v = g[r + dr * k][c + dc * k]; if (v && v !== w[k]) { ok = false; break; } } if (!ok) continue; for (let k = 0; k < w.length; k++) g[r + dr * k][c + dc * k] = w[k]; placed.push(w); break; } }
     const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (!g[r][c]) g[r][c] = A[rand(26)];

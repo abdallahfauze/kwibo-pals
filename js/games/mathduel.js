@@ -1,19 +1,21 @@
 import { shuffle, rand, pick } from '../ui.js';
-const PER = 5, TIME = 12;
+const PER = 5, TIMES = { starter: 25, easy: 16, medium: 12, hard: 14 };
 function question(level) {
-  const ops = level === 'easy' ? ['+', '-'] : level === 'medium' ? ['+', '-', '×'] : ['+', '-', '×', '×'];
-  const op = pick(ops); let a, b, ans;
-  if (op === '+') { const m = level === 'easy' ? 10 : level === 'medium' ? 40 : 90; a = 1 + rand(m); b = 1 + rand(m); ans = a + b; }
-  else if (op === '-') { const m = level === 'easy' ? 12 : level === 'medium' ? 40 : 90; a = 2 + rand(m); b = 1 + rand(a - 1); ans = a - b; }
-  else { const m = level === 'medium' ? 5 : 10; a = 2 + rand(m - 1); b = 2 + rand(m - 1); ans = a * b; }
-  const set = new Set([ans]); while (set.size < 4) { const d = 1 + rand(level === 'easy' ? 4 : 9); const v = ans + (Math.random() < 0.5 ? -d : d); if (v >= 0) set.add(v); }
+  let a, b, ans, op;
+  if (level === 'starter') { op = '+'; a = 1 + rand(5); b = 1 + rand(5); ans = a + b; }
+  else if (level === 'easy') { op = pick(['+', '-']); if (op === '+') { a = 1 + rand(10); b = 1 + rand(10); ans = a + b; } else { a = 3 + rand(17); b = 1 + rand(a - 1); ans = a - b; } }
+  else if (level === 'medium') { op = pick(['+', '-', '×']); if (op === '+') { a = 5 + rand(45); b = 5 + rand(45); ans = a + b; } else if (op === '-') { a = 10 + rand(40); b = 1 + rand(a - 1); ans = a - b; } else { a = 2 + rand(5); b = 2 + rand(5); ans = a * b; } }
+  else { op = pick(['+', '-', '×', '×', '÷']); if (op === '+') { a = 20 + rand(80); b = 20 + rand(80); ans = a + b; } else if (op === '-') { a = 30 + rand(70); b = 1 + rand(a - 1); ans = a - b; } else if (op === '×') { a = 2 + rand(11); b = 2 + rand(11); ans = a * b; } else { b = 2 + rand(9); ans = 2 + rand(11); a = b * ans; } }
+  const spread = level === 'starter' ? 3 : level === 'easy' ? 5 : 10;
+  const set = new Set([ans]); let guard = 0; while (set.size < 4 && guard++ < 80) { const d = 1 + rand(spread); const v = ans + (Math.random() < 0.5 ? -d : d); if (v >= 0) set.add(v); }
+  for (let k = 1; set.size < 4; k++) set.add(ans + 20 + k);
   return { text: `${a} ${op} ${b}`, ans, ch: shuffle([...set]) };
 }
 export default {
-  id: 'mathduel', name: 'Math Duel', cat: 'brain', blurb: 'Quick sums, take turns', levels: true, modes: ['cpu', 'two'],
+  id: 'mathduel', name: 'Math Duel', cat: 'brain', blurb: 'Quick sums, take turns', minAge: 6, lv4: true, levels: true, modes: ['cpu', 'two'],
   mount(root, ctx) {
     const pts = [0, 0]; let n = 0, over = false, timerId = 0;
-    const skill = { easy: 0.5, medium: 0.7, hard: 0.88 }[ctx.level];
+    const skill = { starter: 0.4, easy: 0.5, medium: 0.7, hard: 0.88 }[ctx.level], TIME = TIMES[ctx.level];
     const isCpu = (p) => ctx.cpu && p === 1;
     function next() {
       if (n >= PER * 2) { over = true; ctx.end({ winner: pts[0] === pts[1] ? -1 : pts[0] > pts[1] ? 0 : 1 }); return; }

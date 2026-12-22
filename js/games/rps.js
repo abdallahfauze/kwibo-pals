@@ -2,7 +2,7 @@ import { pick } from '../ui.js';
 const H = [['rock', '✊'], ['paper', '✋'], ['scissors', '✌️']];
 const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
 export default {
-  id: 'rps', name: 'Rock Paper Scissors', cat: 'quick', blurb: 'Best of five', levels: false, modes: ['cpu', 'two'],
+  id: 'rps', name: 'Rock Paper Scissors', cat: 'quick', blurb: 'Best of five', minAge: 4, levels: false, modes: ['cpu', 'two'],
   mount(root, ctx) {
     const pts = [0, 0]; let rounds = 0, choice = [null, null], who = 0, lock = false;
     const NEED = 3;
