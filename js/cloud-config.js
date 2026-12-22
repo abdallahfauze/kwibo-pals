@@ -7,7 +7,7 @@
 // values Firebase shows you below, and set enabled to true. A Firebase *web* config is public by
 // design (it only names the project; access is controlled by firestore.rules and Auth), so it is
 // safe to commit. Never put a service-account key or any other secret in this repo.
-export const enabled = true;
+export const enabled = false; // flip to true once firestore.rules are published in the Firebase console
 
 export const firebaseConfig = {
   apiKey: 'AIzaSyCTWghNPM9AL53U9AgpfxKQBpL4ABI0TzI',
