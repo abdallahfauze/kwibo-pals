@@ -1,4 +1,5 @@
 import { picturesFor, COLORS, NUM, PIC_CATEGORIES } from './pictures.js';
+import { listPics, addPic, prepare, editRaster } from './mypics.js';
 import { store, levelForAge, LEVELS, LEVEL_NAMES, esc, shuffle } from '../ui.js';
 import { swatches, svgToPng } from './artui.js';
 const svgOf = (p, labels) => `<svg viewBox="0 0 200 200" role="img" aria-label="${p.name} to colour">${p.regions.map((r, i) => `<${r.t} ${r.a} class="rg" data-i="${i}" data-n="${r.n}" fill="#ffffff"/>`).join('')}<g class="decor" pointer-events="none">${p.decor || ''}</g>${labels ? '<g class="labs"></g>' : ''}</svg>`;
@@ -18,12 +19,30 @@ function make(mode) {
         if (fresh.length < Math.min(PER, pool.length)) { seen = new Set(); fresh = pool.slice(); }
         shown = shuffle(fresh).slice(0, PER); shown.forEach((p) => seen.add(p.id));
       };
+      async function mineChooser(msg = '') {
+        ctx.setStatus('Your own colouring pages'); ctx.mood('happy');
+        let list = [], failed = false;
+        try { list = await listPics(); } catch (e) { failed = true; }
+        const urls = list.map((r) => URL.createObjectURL(r.blob));
+        root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types">${['All', ...PIC_CATEGORIES, 'My pictures'].map((c) => `<button class="pill sm" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
+          <div class="card" style="width:100%;text-align:center;display:grid;gap:10px"><b>Add your own colouring pages</b><p class="hint" style="margin:0">Pick black-and-white line drawings (PNG or JPG) from your phone or iPad, such as printable colouring pages you have saved. They stay on this device only and are never uploaded.</p>
+          <label class="btn big" style="cursor:pointer">Add pictures<input id="addf" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label><p class="err" id="mmsg">${failed ? 'This browser cannot keep pictures (private mode?).' : msg}</p></div>
+          <div class="pics">${list.map((r, i) => `<button class="pic" data-id="${r.id}" aria-label="${esc(r.name)}"><span class="thumb"><img alt="" src="${urls[i]}" style="width:100%;height:100%;object-fit:contain"></span><b>${esc(r.name)}</b></button>`).join('')}</div></div>`;
+        root.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat; seen = new Set(); urls.forEach((u) => URL.revokeObjectURL(u)); ctx.sfx('tap'); chooser(); }));
+        root.querySelector('#addf').addEventListener('change', async (e) => {
+          const files = [...e.target.files]; let n = 0, bad = 0;
+          for (const f of files) { try { await addPic(await prepare(f)); n++; } catch (err) { bad++; } }
+          ctx.sfx(n ? 'good' : 'bad'); mineChooser(n ? `Added ${n} picture${n > 1 ? 's' : ''}.${bad ? ` ${bad} could not be read.` : ''}` : 'Those files could not be read as pictures.');
+        });
+        root.querySelectorAll('.pic').forEach((b) => b.addEventListener('click', () => { const r = list.find((x) => x.id === b.dataset.id); ctx.sfx('pop'); editRaster(root, ctx, r, () => mineChooser()); }));
+      }
       function chooser(redo = true) {
+        if (cat === 'My pictures' && !num) return mineChooser();
         if (redo) refresh(true);
         ctx.setStatus(num ? 'Pick a picture to colour by number' : 'Pick a picture to colour'); ctx.mood('happy');
         const pool = picturesFor(level, cat);
         root.innerHTML = `<div class="pz"><div class="row">${LEVELS.map((l) => `<button class="pill" data-l="${l}" aria-pressed="${l === level}">${LEVEL_NAMES[l]}</button>`).join('')}</div>
-          <div class="chips2" role="group" aria-label="Picture types">${['All', ...PIC_CATEGORIES].map((c) => `<button class="pill sm" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
+          <div class="chips2" role="group" aria-label="Picture types">${['All', ...PIC_CATEGORIES, ...(num ? [] : ['My pictures'])].map((c) => `<button class="pill sm" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
           <button class="btn big" id="more">New pictures</button>
           <div class="pics">${shown.map((p) => `<button class="pic" data-id="${p.id}" aria-label="${esc(p.name)}"><span class="thumb">${svgOf(p, false).replace('<svg ', '<svg class="th" ')}</span><b>${esc(p.name)}</b></button>`).join('') || '<p class="hint">No pictures here at this level. Try a harder level or another type.</p>'}</div>
           <p class="hint" style="margin:0;text-align:center">${pool.length} pictures to choose from. Tap New pictures for more.</p></div>`;

@@ -166,7 +166,7 @@ function racer(o) {
   if (d >= 1) { r.push(circ(o.w1, wy, wr * 0.42, 3), circ(o.w2, wy, wr * 0.42, 3), path(o.stripeD, stripe), circ(o.light[0], o.light[1], 6, 3)); }
   if (d >= 2) { r.push(path(o.extra, 1)); r.push(circ(o.badge[0], o.badge[1], 11, 3)); }
   const dec = kind === 'race' ? `<text x="${o.badge[0]}" y="${o.badge[1] + 5}" text-anchor="middle" font-size="15" font-weight="800" fill="#222" font-family="Baloo 2,sans-serif">7</text>` : '';
-  return mk(id, name, 'Racers', r, dec + '<path d="M0 152H200" stroke="#222" stroke-width="2"/>');
+  return mk(id, name, 'Cars', r, dec + '<path d="M0 152H200" stroke="#222" stroke-width="2"/>');
 }
 const RACERS = [
   racer({ id: 'ra-sport', name: 'Speed Star', d: 0, kind: 'sport', bodyN: 1, body: 'M16 146 L24 124 Q58 100 100 98 Q142 100 166 120 L186 128 L186 148Z', win: 'M70 118 Q92 102 122 106 L140 122 L66 122Z', w1: 58, w2: 146 }),
@@ -244,7 +244,7 @@ const HAND = [
   mk('di-dragon', 'Friendly Dragon', 'Dinosaurs', [BG(7), path('M110 90 Q150 30 186 70 Q160 62 150 100Z', 1), ell(90, 128, 50, 36, 4), circ(130, 84, 28, 4), poly('112,64 118,38 130,60', 3), poly('138,60 150,36 156,66', 3), ell(124, 98, 16, 11, 3), poly('40,130 6,110 14,146', 4), rect(66, 156, 16, 22, 4, 6), rect(100, 156, 16, 22, 4, 6), poly('70,98 80,80 90,98', 2), poly('92,94 102,76 112,94', 2)], eye(128, 78, 5) + line('M118 100q8 6 16 0'), 3),
   // vehicles
   mk('ve-plane', 'Jet Plane', 'Vehicles', [BG(5), ell(100, 100, 80, 22, 2), poly('160,100 190,70 176,100', 1), poly('84,102 130,102 100,158', 1), poly('84,98 130,98 100,50', 1), rect(44, 92, 80, 14, 5, 7), circ(150, 98, 8, 6)], line('M26 100q-14 0-24 0', 2) + '<circle cx="60" cy="98" r="3" fill="#fff"/><circle cx="76" cy="98" r="3" fill="#fff"/><circle cx="92" cy="98" r="3" fill="#fff"/>', 1),
-  mk('ve-boat', 'Sailing Boat', 'Vehicles', [BG(5), rect(0, 140, 200, 60, 6, 0, [14, 176]), poly('100,24 100,110 40,110', 3), poly('108,40 108,110 156,110', 8), path('M30 118 H170 L150 150 H52Z', 1), circ(70, 130, 5, 5), circ(100, 130, 5, 5), circ(130, 130, 5, 5)], line('M100 20V118', 3), 2),
+  mk('ve-boat', 'Sailing Boat', 'Ships', [BG(5), rect(0, 140, 200, 60, 6, 0, [14, 176]), poly('100,24 100,110 40,110', 3), poly('108,40 108,110 156,110', 8), path('M30 118 H170 L150 150 H52Z', 1), circ(70, 130, 5, 5), circ(100, 130, 5, 5), circ(130, 130, 5, 5)], line('M100 20V118', 3), 2),
   mk('ve-firetruck', 'Fire Truck', 'Vehicles', [BG(5), rect(0, 150, 200, 50, 4, 0, [14, 176]), rect(20, 98, 100, 48, 1, 4), rect(120, 80, 54, 66, 1, 4), rect(128, 88, 38, 26, 5, 3), rect(30, 76, 80, 12, 2, 4), circ(54, 150, 18, 6), circ(146, 150, 18, 6), circ(54, 150, 7, 3), circ(146, 150, 7, 3)], line('M34 76L84 40', 4), 2),
   mk('ve-train', 'Steam Train', 'Vehicles', [BG(5), rect(0, 150, 200, 50, 4, 0, [14, 176]), rect(20, 90, 100, 52, 6, 6), rect(112, 64, 46, 78, 1, 6), rect(122, 74, 26, 22, 5, 3), rect(30, 62, 18, 28, 2, 3), circ(48, 148, 17, 3), circ(92, 148, 17, 3), circ(140, 148, 17, 3), poly('160,142 188,142 188,126', 1)], '<circle cx="34" cy="50" r="8" fill="#fff" opacity=".7"/><circle cx="46" cy="38" r="11" fill="#fff" opacity=".7"/>', 3),
   mk('ve-heli', 'Helicopter', 'Vehicles', [BG(5), ell(96, 108, 56, 34, 1), path('M140 100 L190 92 L190 104 L146 118Z', 1), rect(40, 62, 120, 8, 6, 3), rect(94, 70, 8, 16, 6, 2), path('M70 100 Q74 82 104 82 L130 100Z', 5), rect(56, 144, 90, 8, 2, 4)], line('M76 144L84 130M126 144L116 130'), 2),
@@ -286,5 +286,6 @@ const HAND = [
 ];
 function circle() { return null; }
 
+export { R, rect, circ, ell, poly, path, BG, eye, line, mk, starPts };
 export const LIBRARY = [...HEROES, ...FASHION, ...RACERS, ...BLOCKS, ...PIXELS, ...ANIMALS, ...HAND];
-export const CATEGORIES = ['Heroes', 'Fashion', 'Racers', 'Blocks', 'Pixel', 'Animals', 'Dinosaurs', 'Vehicles', 'Space', 'Fairy tales', 'Food', 'Nature', 'Sports'];
+export const CATEGORIES = ['Heroes', 'Fashion', 'Cars', 'Blocks', 'Pixel', 'Animals', 'Dinosaurs', 'Vehicles', 'Space', 'Fairy tales', 'Food', 'Nature', 'Sports'];
