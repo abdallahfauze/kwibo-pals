@@ -1,5 +1,5 @@
-import { picturesFor, COLORS, NUM } from './pictures.js';
-import { store, levelForAge, LEVELS, LEVEL_NAMES } from '../ui.js';
+import { picturesFor, COLORS, NUM, PIC_CATEGORIES } from './pictures.js';
+import { store, levelForAge, LEVELS, LEVEL_NAMES, esc, shuffle } from '../ui.js';
 import { swatches, svgToPng } from './artui.js';
 const svgOf = (p, labels) => `<svg viewBox="0 0 200 200" role="img" aria-label="${p.name} to colour">${p.regions.map((r, i) => `<${r.t} ${r.a} class="rg" data-i="${i}" data-n="${r.n}" fill="#ffffff"/>`).join('')}<g class="decor" pointer-events="none">${p.decor || ''}</g>${labels ? '<g class="labs"></g>' : ''}</svg>`;
 function make(mode) {
@@ -9,12 +9,28 @@ function make(mode) {
     blurb: num ? 'Match the numbers to colours' : 'Pick a picture and colour it in',
     mount(root, ctx) {
       let level = store.get('plvl.' + (num ? 'bynumber' : 'paint'), null) || levelForAge(ctx.age);
-      function chooser() {
+      let cat = 'All', shown = [], seen = new Set();
+      const PER = 6;
+      const refresh = (keepSeen) => {
+        const pool = picturesFor(level, cat);
+        if (!keepSeen) seen = new Set();
+        let fresh = pool.filter((p) => !seen.has(p.id));
+        if (fresh.length < Math.min(PER, pool.length)) { seen = new Set(); fresh = pool.slice(); }
+        shown = shuffle(fresh).slice(0, PER); shown.forEach((p) => seen.add(p.id));
+      };
+      function chooser(redo = true) {
+        if (redo) refresh(true);
         ctx.setStatus(num ? 'Pick a picture to colour by number' : 'Pick a picture to colour'); ctx.mood('happy');
-        const list = picturesFor(level);
-        root.innerHTML = `<div class="pz"><div class="row">${LEVELS.map((l) => `<button class="pill" data-l="${l}" aria-pressed="${l === level}">${LEVEL_NAMES[l]}</button>`).join('')}</div><p class="hint" style="margin:0;text-align:center">${level === 'starter' ? 'Big simple pictures' : level === 'hard' ? 'All pictures, including the tricky ones' : 'Pictures with more bits to colour'}</p><div class="pics">${list.map((p) => `<button class="pic" data-id="${p.id}" aria-label="${p.name}"><span class="thumb">${svgOf(p, false).replace('<svg ', '<svg class="th" ')}</span><b>${p.name}</b></button>`).join('')}</div></div>`;
-        root.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { level = b.dataset.l; store.set('plvl.' + (num ? 'bynumber' : 'paint'), level); ctx.sfx('tap'); chooser(); }));
-        root.querySelectorAll('.pic').forEach((b) => b.addEventListener('click', () => { ctx.sfx('pop'); editor(list.find((p) => p.id === b.dataset.id)); }));
+        const pool = picturesFor(level, cat);
+        root.innerHTML = `<div class="pz"><div class="row">${LEVELS.map((l) => `<button class="pill" data-l="${l}" aria-pressed="${l === level}">${LEVEL_NAMES[l]}</button>`).join('')}</div>
+          <div class="chips2" role="group" aria-label="Picture types">${['All', ...PIC_CATEGORIES].map((c) => `<button class="pill sm" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
+          <button class="btn big" id="more">New pictures</button>
+          <div class="pics">${shown.map((p) => `<button class="pic" data-id="${p.id}" aria-label="${esc(p.name)}"><span class="thumb">${svgOf(p, false).replace('<svg ', '<svg class="th" ')}</span><b>${esc(p.name)}</b></button>`).join('') || '<p class="hint">No pictures here at this level. Try a harder level or another type.</p>'}</div>
+          <p class="hint" style="margin:0;text-align:center">${pool.length} pictures to choose from. Tap New pictures for more.</p></div>`;
+        root.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { level = b.dataset.l; store.set('plvl.' + (num ? 'bynumber' : 'paint'), level); seen = new Set(); ctx.sfx('tap'); chooser(); }));
+        root.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat; seen = new Set(); ctx.sfx('tap'); chooser(); }));
+        root.querySelector('#more').addEventListener('click', () => { ctx.sfx('pop'); chooser(); });
+        root.querySelectorAll('.pic').forEach((b) => b.addEventListener('click', () => { ctx.sfx('pop'); editor(shown.find((p) => p.id === b.dataset.id)); }));
       }
       function editor(pic) {
         const used = [...new Set(pic.regions.map((r) => r.n))].sort((x, y) => x - y);
@@ -40,7 +56,7 @@ function make(mode) {
         root.querySelector('#un').addEventListener('click', () => { const u = undo.pop(); if (!u) return; u[0].setAttribute('fill', u[1]); if (num) svg.querySelector(`.nlab[data-i="${u[0].dataset.i}"]`)?.removeAttribute('visibility'); ctx.sfx('tap'); status(); });
         root.querySelector('#rs').addEventListener('click', () => { regs.forEach((r) => r.setAttribute('fill', '#ffffff')); svg.querySelectorAll('.nlab').forEach((t) => t.removeAttribute('visibility')); undo.length = 0; ctx.sfx('pop'); status(); });
         root.querySelector('#sv').addEventListener('click', () => { svgToPng(svg, 'play-pals-' + pic.id + '.png'); ctx.setStatus('Saved to your downloads!'); ctx.sfx('good'); });
-        root.querySelector('#ot').addEventListener('click', () => { ctx.sfx('tap'); chooser(); });
+        root.querySelector('#ot').addEventListener('click', () => { ctx.sfx('tap'); chooser(false); });
       }
       chooser();
     },
