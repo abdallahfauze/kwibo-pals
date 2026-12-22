@@ -95,6 +95,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
     const ctx = await browser.newContext({ viewport: vp, acceptDownloads: true });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com|www\.gstatic\.com/, (r) => { blocked.push(r.request().url()); r.abort(); });
     if (cloud || cfgOnly) await ctx.route('**/js/cloud-config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: cfgOnly ? CFG.replace("apiKey:'test'", "apiKey:''") : CFG }));
+    if (!cloud && !cfgOnly) await ctx.route('**/js/cloud-config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "export const enabled = false; export const firebaseConfig = {}; export const CONSENT_VERSION = 'x'; export const MAX_KIDS = 8; export const SDK_VERSION = '10.7.1'; export default { enabled, firebaseConfig, CONSENT_VERSION, MAX_KIDS, SDK_VERSION };" }));
     if (cloud) { await ctx.exposeFunction('__be', (op, a) => be(op, a)); await ctx.addInitScript(fakeAdapterInit); }
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
     await p.goto(base); return { ctx, p };

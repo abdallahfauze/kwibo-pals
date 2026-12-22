@@ -7,15 +7,15 @@
 // values Firebase shows you below, and set enabled to true. A Firebase *web* config is public by
 // design (it only names the project; access is controlled by firestore.rules and Auth), so it is
 // safe to commit. Never put a service-account key or any other secret in this repo.
-export const enabled = false;
+export const enabled = true;
 
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyCTWghNPM9AL53U9AgpfxKQBpL4ABI0TzI',
+  authDomain: 'kwibo-pals.firebaseapp.com',
+  projectId: 'kwibo-pals',
+  storageBucket: 'kwibo-pals.firebasestorage.app',
+  messagingSenderId: '517995555153',
+  appId: '1:517995555153:web:ccc1cc000560e4ffdbcb70',
 };
 
 // Bump when the consent wording on the "Create family account" screen changes.
