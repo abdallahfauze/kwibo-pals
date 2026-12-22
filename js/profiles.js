@@ -1,5 +1,6 @@
-// Player profiles stored on this device only: username, avatar, age, PIN, recovery.
-// Nothing is sent anywhere. PINs are stored as salted SHA-256 hashes.
+// Player profiles: username, avatar, age, PIN, recovery. Always saved on this device first.
+// Only when a grown-up links a family account (see sync.js / family.js) are they also copied to the cloud.
+// PINs are stored as salted SHA-256 hashes.
 import { esc, store, mascot, sfx } from './ui.js';
 import { CHARS, TONES, charSvg } from './avatars.js';
 
@@ -43,7 +44,7 @@ function seat(i, id) { seats[i] = id; if (id) update(id, { last: Date.now() }); 
 export const logout = (i) => seat(i, null);
 
 /* ---------- sheet (modal) ---------- */
-function sheet({ dismiss = true, onClose } = {}) {
+export function sheet({ dismiss = true, onClose } = {}) {
   const ov = document.createElement('div'); ov.className = 'overlay sheet'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   ov.innerHTML = '<div class="card sheetcard"></div>'; document.body.appendChild(ov);
   const card = ov.firstChild; let keyFn = null;
@@ -60,7 +61,7 @@ function sheet({ dismiss = true, onClose } = {}) {
 }
 
 /* ---------- PIN pad ---------- */
-function pad(root, { len = 0, label = '', onDone }) {
+export function pad(root, { len = 0, label = '', onDone }) {
   root.innerHTML = `<div class="pin"><p class="plabel">${esc(label)}</p><div class="dots" aria-live="polite" aria-label="PIN digits entered"></div><p class="err" role="alert"></p>
     <div class="keys9">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button class="pk" data-k="${n}">${n}</button>`).join('')}<button class="pk ghost" data-k="b" aria-label="Delete">⌫</button><button class="pk" data-k="0">0</button>${len ? '<span></span>' : '<button class="pk ok" data-k="ok" aria-label="Done">OK</button>'}</div></div>`;
   const dots = root.querySelector('.dots'), err = root.querySelector('.err'); let v = '';
@@ -128,6 +129,8 @@ function newPin(sh, title, done, back) {
 /* ---------- create a profile ---------- */
 export function createProfile({ done, onClose } = {}) {
   const sh = sheet({ onClose });
+  const blocked = createGuard && createGuard();
+  if (blocked) { const c = sh.set(`<h2>Family is full</h2><p class="hint">${esc(blocked)}</p><button class="btn big" id="ok">OK</button>`); c.querySelector('#ok').addEventListener('click', () => sh.close()); return sh; }
   const draft = { name: '', av: { k: CHARS[Math.floor(Math.random() * CHARS.length)][0], t: 0, c: Math.floor(Math.random() * BGS.length) }, age: 7 };
   const stepInfo = (msg = '') => {
     const c = sh.set(`<h2>Make your player</h2><div class="avbig">${avatarHtml(draft.av, 'xl')}</div><label class="lbl" for="pn">Your username</label><input class="field" id="pn" maxlength="12" value="${esc(draft.name)}" placeholder="Pick a name" autocomplete="off" autocapitalize="words"><p class="err">${esc(msg)}</p>
@@ -153,7 +156,7 @@ export function createProfile({ done, onClose } = {}) {
   const stepParent = () => {
     if (parent) return finish();
     const c = sh.set('<h2>Grown-up code</h2><p class="hint">Ask a grown-up to make a 4 number code. It can reset anyone\'s PIN on this device. Grown-up: please remember it.</p><div id="gp"></div>');
-    const mk = (pass) => { const p = pad(c.querySelector('#gp'), { len: 4, label: pass ? 'Type the code again' : 'Grown-up: choose a 4 number code', onDone: async (code) => { if (!pass) return mk(code); if (code !== pass) { p.error('Codes did not match'); setTimeout(() => mk(null), 900); return; } const salt = newSalt(); parent = { salt, hash: await sha(`${salt}:parent:${code}`) }; store.set('parent', parent); finish(); } }); sh.onKey((e) => p.key(e)); };
+    const mk = (pass) => { const p = pad(c.querySelector('#gp'), { len: 4, label: pass ? 'Type the code again' : 'Grown-up: choose a 4 number code', onDone: async (code) => { if (!pass) return mk(code); if (code !== pass) { p.error('Codes did not match'); setTimeout(() => mk(null), 900); return; } const salt = newSalt(); parent = { salt, hash: await sha(`${salt}:parent:${code}`), u: Date.now() }; store.set('parent', parent); finish(); } }); sh.onKey((e) => p.key(e)); };
     mk(null);
   };
   const finish = async () => {
@@ -249,3 +252,19 @@ export function seatSheet(i, { onChange, onGuest, current } = {}) {
   return sh;
 }
 export function login(i, p) { seat(i, p.id); }
+
+/* ---------- hooks used by cloud sync (sync.js, family.js). Harmless when sync is off. ---------- */
+let createGuard = null; // () => message | null; lets family sync cap a family at 8 kids
+export const setCreateGuard = (fn) => { createGuard = fn; };
+export const getProfiles = () => profiles; // live array
+export function setProfiles(arr) {
+  profiles = arr; save();
+  seats = seats.map((id) => (profiles.some((p) => p.id === id) ? id : null)); saveSeats();
+}
+export const saveProfiles = () => save();
+export const hasParent = () => !!parent;
+export const getParent = () => parent;
+export function setParent(p) { parent = p; if (p) store.set('parent', p); else { try { localStorage.removeItem('playpals.parent'); } catch (e) { /* ignore */ } } }
+export async function verifyParent(code) { return !!parent && (await sha(`${parent.salt}:parent:${code}`)) === parent.hash; }
+export async function makeParent(code) { const salt = newSalt(); return { salt, hash: await sha(`${salt}:parent:${code}`), u: Date.now() }; }
+export function removeProfile(id) { profiles = profiles.filter((x) => x.id !== id); save(); seats = seats.map((s) => (s === id ? null : s)); saveSeats(); }

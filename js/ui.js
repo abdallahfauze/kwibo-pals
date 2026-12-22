@@ -6,7 +6,11 @@ export const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0;
 
 export const store = {
   get(k, d) { try { const v = localStorage.getItem('playpals.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('playpals.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  set(k, v) {
+    try { localStorage.setItem('playpals.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ }
+    // Lets the optional family sync notice a change. Nothing listens unless cloud sync is on.
+    try { window.dispatchEvent(new CustomEvent('playpals:store', { detail: { key: k } })); } catch (e) { /* ignore */ }
+  },
 };
 
 /* ---------- marks ---------- */

@@ -1,4 +1,5 @@
 import * as PF from './profiles.js';
+import * as Family from './family.js';
 import { esc, store, mascot, icon, iconSm, sound, sfx, confetti, LEVELS, LEVEL_NAMES, levelForAge } from './ui.js';
 import tictactoe from './games/tictactoe.js';
 import connect4 from './games/connect4.js';
@@ -86,10 +87,12 @@ function entryScreen() {
   app.innerHTML = `<header class="hero">${logoMark()}<div><h1>${list.length ? "Who's playing?" : 'Welcome!'}</h1><p>${list.length ? 'Tap your picture to log in' : 'Make your player to save your name, picture and age'}</p></div><div class="tools">${soundBtn()}</div></header>
   ${list.length ? `<div class="plist">${list.map((p) => `<button class="pcard" data-id="${p.id}">${PF.avatarHtml(p.av, 'lg')}<b>${esc(p.name)}</b><small>Age ${p.age}</small></button>`).join('')}</div>` : ''}
   <div class="stack"><button class="btn big" id="new">${list.length ? 'New player' : 'Make my player'}</button><button class="btn ghost big" id="gst">Play as a guest</button></div>
-  <p class="hint" style="text-align:center;margin-top:14px">Players are saved on this device only. Nothing is sent anywhere.</p>`;
+  ${Family.entryHtml()}
+  <p class="hint" style="text-align:center;margin-top:14px">${Family.linked() ? 'Your family\'s players are saved on this device and in your family account.' : 'Players are saved on this device only. Nothing is sent anywhere.'}</p>`;
   app.querySelectorAll('.pcard').forEach((b) => b.addEventListener('click', () => { sfx('tap'); PF.loginProfile(PF.listProfiles().find((p) => p.id === b.dataset.id), { done: loggedIn }); }));
   document.getElementById('new').addEventListener('click', () => { sfx('pop'); PF.createProfile({ done: loggedIn }); });
   document.getElementById('gst').addEventListener('click', () => { sfx('tap'); guest(); });
+  Family.wire(app);
   wireTools();
 }
 
@@ -128,12 +131,13 @@ function homeScreen() {
     <p class="hint">Log in to keep your name, picture, age and wins. Levels follow the younger player. When you play Robo, Robo takes Player 2's seat.</p>
   </section>
   <nav class="cats" aria-label="Game types">${CATS.map((c) => `<a class="tile ${c.id}" href="#/cat/${c.id}">${icon(c.id)}<span><b>${c.name}</b><small>${cnt(c)} games</small></span></a>`).join('')}</nav>
-  <section class="looks"><h3>Pick a look</h3><div class="seg">${THEMES.map((t) => `<button class="pill" data-t="${t.id}" aria-pressed="${t.id === theme()}"><span class="sw" style="background:${t.sw}"></span>${t.name}</button>`).join('')}</div></section>`;
+  <section class="looks"><h3>Pick a look</h3><div class="seg">${THEMES.map((t) => `<button class="pill" data-t="${t.id}" aria-pressed="${t.id === theme()}"><span class="sw" style="background:${t.sw}"></span>${t.name}</button>`).join('')}</div></section>${Family.entryHtml()}`;
   [0, 1].forEach((i) => {
     const n = document.getElementById('n' + i); if (n) n.addEventListener('input', (e) => { names[i] = e.target.value.slice(0, 12); store.set('names', names); });
     const a = document.getElementById('a' + i); if (a) a.addEventListener('change', (e) => { const arr = (ages || [7, 7]).slice(); arr[i] = +e.target.value; setAges(arr); sfx('tap'); });
   });
   wireSeats();
+  Family.wire(app);
   app.querySelectorAll('.looks .pill').forEach((p) => p.addEventListener('click', () => { setTheme(p.dataset.t); sfx('pop'); app.querySelectorAll('.looks .pill').forEach((q) => q.setAttribute('aria-pressed', String(q === p))); }));
   app.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', () => sfx('tap')));
   wireTools();
@@ -160,8 +164,9 @@ const saveScores = (s) => { if (keepScores()) store.set('scores', s); };
 const sideId = (i, cpu) => (i === 1 && cpu ? 'robo' : seatP(i) ? seatP(i).id : 'g:' + nameOf(i).toLowerCase());
 const pairKey = (cpu) => [sideId(0, cpu), sideId(1, cpu)].sort().join('~');
 function pairRec(cpu) { const all = allScores(), k = pairKey(cpu); if (!all[k]) all[k] = { since: Date.now(), games: {} }; return [all, all[k]]; }
+const fresh = () => ({ since: Date.now(), games: {}, u: Date.now() }); // u = last change, lets cloud sync keep the newest copy
 function gameWins(cpu, gid) { const [, r] = pairRec(cpu), g = r.games[gid] || { w: {}, d: 0 }; return [g.w[sideId(0, cpu)] || 0, g.w[sideId(1, cpu)] || 0, g.d || 0]; }
-function addResult(cpu, gid, winner) { const [all, r] = pairRec(cpu); const g = r.games[gid] = r.games[gid] || { w: {}, d: 0 }; if (winner < 0) g.d++; else { const id = sideId(winner, cpu); g.w[id] = (g.w[id] || 0) + 1; } saveScores(all); }
+function addResult(cpu, gid, winner) { const [all, r] = pairRec(cpu); const g = r.games[gid] = r.games[gid] || { w: {}, d: 0 }; if (winner < 0) g.d++; else { const id = sideId(winner, cpu); g.w[id] = (g.w[id] || 0) + 1; } r.u = Date.now(); saveScores(all); }
 function soloScreen(game) {
   app.innerHTML = `<div class="topbar"><button class="rbtn" id="back" aria-label="Back">${svgBtn('<path d="M15 5l-7 7 7 7"/>')}</button><h2>${esc(game.name)}</h2>${themeBtn()}${soundBtn()}</div><div class="statusbar"><span id="mas">${mascot('happy')}</span><div class="bubble" id="status" aria-live="polite"></div></div><div class="stage" id="stage"></div>`;
   document.getElementById('back').addEventListener('click', () => go('#/cat/' + game.cat));
@@ -233,8 +238,8 @@ function gameScreen(game) {
         <button class="btn big" id="cl">Close</button></div>`;
       ov.querySelector('#cl').addEventListener('click', () => { ov.remove(); scoreboard(null); });
       ov.querySelector('#keep').addEventListener('click', () => { const on = !keepScores(); if (on) { const mine = JSON.parse(JSON.stringify(memScores)); store.set('keepScore', true); const all = store.get('scores', {}); Object.keys(mine).forEach((k) => { if (!all[k]) all[k] = mine[k]; }); store.set('scores', all); } else { const all = store.get('scores', {}); Object.keys(all).forEach((k) => { memScores[k] = all[k]; }); store.set('keepScore', false); } sfx('tap'); draw(); });
-      ov.querySelector('#r1').addEventListener('click', () => { if (!confirmOne) { confirmOne = true; confirmAll = false; return draw(); } const [all, rr] = pairRec(cpu); delete rr.games[game.id]; saveScores(all); confirmOne = false; sfx('pop'); draw(); });
-      ov.querySelector('#rall').addEventListener('click', () => { if (!confirmAll) { confirmAll = true; confirmOne = false; return draw(); } const [all] = pairRec(cpu); delete all[pairKey(cpu)]; saveScores(all); confirmAll = false; sfx('pop'); draw(); });
+      ov.querySelector('#r1').addEventListener('click', () => { if (!confirmOne) { confirmOne = true; confirmAll = false; return draw(); } const [all, rr] = pairRec(cpu); delete rr.games[game.id]; rr.u = Date.now(); saveScores(all); confirmOne = false; sfx('pop'); draw(); });
+      ov.querySelector('#rall').addEventListener('click', () => { if (!confirmAll) { confirmAll = true; confirmOne = false; return draw(); } const [all] = pairRec(cpu); all[pairKey(cpu)] = fresh(); saveScores(all); confirmAll = false; sfx('pop'); draw(); });
     };
     ov.addEventListener('pointerdown', (e) => { if (e.target === ov) { ov.remove(); scoreboard(null); } });
     draw();
@@ -294,3 +299,9 @@ function gameScreen(game) {
 
 setTheme(theme());
 route();
+// Cloud family sync: does nothing at all unless cloud-config.js is enabled and this device is linked.
+Family.start();
+window.addEventListener('playpals:profiles-changed', () => { // a sync brought new or changed kids: refresh the picker or home, never a game
+  if (document.querySelector('.overlay')) return;
+  if (!location.hash || location.hash === '#' || location.hash === '#/') route();
+});

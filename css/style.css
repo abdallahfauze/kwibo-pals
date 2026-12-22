@@ -444,3 +444,25 @@ select.field.age{flex:none;width:112px;font-weight:800}
 .avpick .avatar{font-size:clamp(14px,4.2vw,24px)}
 @media (min-width:480px){.avgrid{grid-template-columns:repeat(8,1fr)}}
 @media (max-width:380px){.avgrid{grid-template-columns:repeat(4,1fr)}}
+
+/* family sync (only shown when cloud is enabled) */
+.famrow{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.syncdot{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--body);color:var(--muted)}
+.syncdot i{width:10px;height:10px;border-radius:50%;background:var(--muted);display:inline-block;flex:none}
+.syncdot[data-s="synced"] i{background:var(--ok)}
+.syncdot[data-s="syncing"] i{background:var(--cat-brain);animation:pulse 1s ease-in-out infinite}
+.syncdot[data-s="offline"] i{background:#F28A0A}
+.syncdot[data-s="error"] i,.syncdot[data-s="signin"] i{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+.chk{display:flex;align-items:center;gap:12px;text-align:left;min-height:44px;font-weight:700;cursor:pointer}
+.chk input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--btn)}
+.chk input:focus-visible{outline:3px solid var(--p2);outline-offset:3px}
+.chk a{color:var(--p2);text-decoration:underline}
+.okmsg{color:var(--ok);font-weight:800;font-size:14px;margin:0}.okmsg:empty{display:none}
+.klist,.kidchks{display:grid;gap:8px;text-align:left}
+.krow,.kidchk{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:var(--r2);background:var(--bg)}
+.kidchk{min-height:56px}
+.kn{display:grid;min-width:0;flex:1}.kn b{font:800 18px var(--disp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kn small{color:var(--muted);font-weight:700}
+.kav{flex:none;display:inline-flex}
+.sheetcard input[type=password].field,.sheetcard input[type=email].field{font-size:max(16px,1em)}
+@media (prefers-reduced-motion:reduce){.syncdot[data-s="syncing"] i{animation:none}}

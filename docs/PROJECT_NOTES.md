@@ -149,7 +149,7 @@ PINs, secret answers and the grown-up code are stored as salted SHA-256 hashes (
 ### Security and privacy notes
 
 - This is a convenience lock for a shared family device. It is not account security: anyone with the browser's developer tools can read or delete local data, and a 3 or 4 number PIN can be guessed offline.
-- Profiles do **not** follow a child to another phone or browser; clearing site data deletes them. A cloud sync would need a backend and a children's-privacy review (COPPA, GDPR-K) and is not built.
+- In local (guest) mode profiles do **not** follow a child to another phone or browser; clearing site data deletes them. Phase two (section 14) adds an optional grown-up family account; it needs the owner's Firebase project and a children's-privacy review (COPPA, GDPR-K) before launch.
 - No photos are collected: pictures are emoji avatars only (chosen deliberately for child safety).
 - No third-party scripts except Google Fonts (a CDN stylesheet).
 
@@ -239,3 +239,26 @@ No install step. Deploy by pushing the folder to a static host.
 - **Avatars:** 16 emoji pictures plus 24 original cartoon characters (`js/avatars.js`): Brave Knight, Royal Star, Space Explorer, Shadow Ninja, Pirate Captain, Star Wizard, Sparkle Fairy, Super Hero, Ocean Mermaid, Friendly Dragon, Dino Pal, Beep Bot, Cosmo Alien, Rainbow Unicorn, Hero Cat, Pocket Panda, Jungle Explorer, Little Chef, Mad Scientist, Speedy Racer, Viking Hero, Sunny Cowboy, Forest Elf, Super Sleuth. Human characters take one of five skin tones; every avatar sits on one of eight colours. Profile avatar data: `{k: 'wizard', t: 3, c: 2}` for characters or `{e: 5, c: 2}` for emoji.
 - **No licensed characters.** Characters from games, cartoons and movies are owned by their studios and can cause app-store takedowns, so only original characters are used.
 - **Phase two (planned): cross-device profiles.** A grown-up family account (email and password) with kid profiles, avatars, ages, PIN hashes and scorecards stored in a cloud database, so a child can log in from a phone or an iPad. Needs a Firebase or Supabase project, strict per-family access rules, a parent-consent step, and an updated privacy page for children's data (COPPA, GDPR-K). To be built on a separate branch so the live site is never affected.
+
+## 14. Update: phase two, cross-device family accounts (branch `cloud-sync`, NOT merged)
+
+Owner's request: "persistent data across multiple devices like kids profiles and their avatars... they could login through my phone sometime to play or from their iPads."
+
+**Status:** built and tested on branch `cloud-sync` only (GitHub Pages deploys `main`, so the live site is unchanged). Shipped **disabled** (`enabled = false` in `js/cloud-config.js`, empty Firebase placeholders): with the switch off there is no cloud UI and no Firebase code is loaded, so merging is safe before the Firebase project exists. The owner still has to do the steps in `docs/CLOUD_SETUP.md`.
+
+### Design
+- **Local-first.** The app always reads and writes `localStorage` exactly as before (guest/local mode is the default and unchanged). A signed-in family additionally syncs in the background.
+- **Backend:** Firebase Auth (email + password) and Firestore, modular web SDK v10.7.1 loaded by dynamic `import()` from `https://www.gstatic.com/firebasejs/10.7.1/` only on a device where a grown-up signed in. A separate Firebase project (`kwibo-pals`) from the finance app.
+- **Data model:** `families/{uid}` {createdAt, consent{at,version,adult:true}, kidIds[], parent{salt,hash,u}}; `families/{uid}/kids/{kidId}` (id, name, av, age, salt, pinHash, pinLen, q, aHash, theme, wins, played, best{"puzzle_level":seconds}, created, updatedAt); `families/{uid}/scores/{pairKey}` {since, games, u}. Max 8 kids (rules cap `kidIds`; the app also blocks a 9th).
+- **Sync rules:** pull on app start, tab focus (min 4 s apart), after sign-in, on coming back online, and on "Sync now"; push (debounced 0.7 s) after any profile, grown-up code, score or best-time change. Last write wins per document by `updatedAt` (stamped by the app when it sees a change); best times keep the lowest, wins/played keep the highest, deletes win. There is no stored queue: "pending" means "local differs from what the cloud last confirmed", so offline edits survive reloads and retry with back-off. Cloud writes never block play.
+- **Files:** `js/cloud-config.js` (switch + public config), `js/cloud.js` (adapter interface, Firebase implementation, error messages; tests inject `window.__cloudAdapter` or call `setAdapter`), `js/sync.js` (engine, link/unlink, delete account), `js/family.js` (grown-up screens), `firestore.rules`, `tests/cloud.test.js`, `docs/CLOUD_SETUP.md`. Small hooks: `store.set` in `js/ui.js` fires a `playpals:store` event; `js/profiles.js` exports sheet/pad and a few accessors; `js/main.js` has the "Family sync" entries, scores carry a `u` timestamp, and a "new scorecard" now stores an empty record instead of deleting the key (so the reset syncs).
+- **UI (grown-up only, behind the grown-up code when one exists):** create account (email, password, "I am a parent or guardian", "I agree to the privacy page", nickname hint), then an explicit "which local players to upload" step; sign in on another device (pulls all kids, each child logs in with their own PIN; Firebase Auth keeps the device linked until sign-out); forgot password (reset email); manage (list kids, remove a kid, sync now, download my data as JSON, sign out this device with or without keeping the kids, delete family account and all data after re-entering the password). A small dot shows Synced / Syncing / Offline / Sync problem / Sign in again. Kid screens show no email or password fields.
+- **Privacy page** updated for cloud mode (what is stored, why, no ads/analytics/sharing, how to delete, `support@kwillit.com` placeholder, guest mode stores nothing off the device).
+
+### Known limitations
+- Rules (`firestore.rules`) are written carefully but **untested against the Firebase emulator**; the real Firebase adapter (`js/cloud.js`) was not run against a live project either (no network or keys available). Only the sync engine and UI were tested, against a fake in-memory backend. Expect a small fix-up round on first real use.
+- Last write wins per document: two devices editing the same kid or scorecard while apart can lose the older change (best times and win counts merge safely).
+- A 3 or 4 number PIN hash stored in the cloud can be guessed offline by anyone who gets into the grown-up's account; the account password is the real lock.
+- Local kids that were not uploaded stay on their device only; a kid with the same name as a family kid is shown as not uploadable. The cloud pull only refreshes the picker or home screen, never a running game.
+- App Check is not wired in (listed as optional in `CLOUD_SETUP.md`).
+- Needs a lawyer's review (COPPA, GDPR-K, consent wording, data location) before real launch.
