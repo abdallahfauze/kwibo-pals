@@ -1,6 +1,7 @@
 // Player profiles stored on this device only: username, avatar, age, PIN, recovery.
 // Nothing is sent anywhere. PINs are stored as salted SHA-256 hashes.
 import { esc, store, mascot, sfx } from './ui.js';
+import { CHARS, TONES, charSvg } from './avatars.js';
 
 const EMOJI = ['🦊', '🐼', '🐯', '🐸', '🐙', '🦄', '🐢', '🐵', '🦁', '🐰', '🐧', '🐶', '🐱', '🦖', '🚀', '⚽'];
 const BGS = ['#FFB703', '#FB7185', '#38BDF8', '#4ADE80', '#A78BFA', '#F97316', '#2DD4BF', '#F472B6'];
@@ -32,7 +33,9 @@ export const seatProfile = (i) => profiles.find((p) => p.id === seats[i]) || nul
 export const seatIds = () => seats.slice();
 export function avatarHtml(av, size = '') {
   av = av || { e: 0, c: 0 };
-  return `<span class="avatar ${size}" style="background:${BGS[av.c % BGS.length]}" aria-hidden="true">${EMOJI[av.e % EMOJI.length]}</span>`;
+  const bg = BGS[(av.c || 0) % BGS.length];
+  if (av.k) return `<span class="avatar ${size}" style="background:${bg}" aria-hidden="true"><span class="svgav">${charSvg(av.k, av.t || 0)}</span></span>`;
+  return `<span class="avatar ${size}" style="background:${bg}" aria-hidden="true">${EMOJI[(av.e || 0) % EMOJI.length]}</span>`;
 }
 export function update(id, patch) { const p = profiles.find((x) => x.id === id); if (p) { Object.assign(p, patch); save(); } }
 export function addStats(id, won) { const p = profiles.find((x) => x.id === id); if (!p) return; p.played = (p.played || 0) + 1; if (won) p.wins = (p.wins || 0) + 1; save(); }
@@ -82,15 +85,25 @@ function pad(root, { len = 0, label = '', onDone }) {
 }
 
 /* ---------- reusable pieces ---------- */
-const avatarGrid = (sel) => `<div class="avgrid" role="group" aria-label="Pick a picture">${EMOJI.map((e, i) => `<button class="avpick" data-e="${i}" aria-pressed="${sel.e === i}" aria-label="Picture ${i + 1}">${avatarHtml({ e: i, c: sel.c })}</button>`).join('')}</div>
+const avatarGrid = (sel) => `<div class="avtabs" role="tablist"><button class="pill" data-tab="chars" aria-pressed="${!!sel.k}">Characters</button><button class="pill" data-tab="emoji" aria-pressed="${!sel.k}">Animals</button></div>
+  <div class="avgrid" role="group" aria-label="Pick a picture"></div>
+  <div class="avtones" role="group" aria-label="Skin tone"></div>
   <div class="avcols" role="group" aria-label="Pick a colour">${BGS.map((c, i) => `<button class="avcol" data-c="${i}" aria-pressed="${sel.c === i}" aria-label="Colour ${i + 1}" style="background:${c}"></button>`).join('')}</div>`;
 function wireAvatar(card, sel) {
+  const grid = card.querySelector('.avgrid'), tones = card.querySelector('.avtones');
   const redraw = () => {
-    card.querySelectorAll('.avpick').forEach((b) => { b.setAttribute('aria-pressed', String(+b.dataset.e === sel.e)); b.innerHTML = avatarHtml({ e: +b.dataset.e, c: sel.c }); });
+    const chars = !!sel.k;
+    card.querySelectorAll('.avtabs .pill').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.tab === 'chars') === chars)));
+    grid.innerHTML = chars
+      ? CHARS.map((c) => `<button class="avpick" data-k="${c[0]}" aria-pressed="${sel.k === c[0]}" aria-label="${c[1]}" title="${c[1]}">${avatarHtml({ k: c[0], t: sel.t || 0, c: sel.c })}</button>`).join('')
+      : EMOJI.map((_, i) => `<button class="avpick" data-e="${i}" aria-pressed="${sel.e === i}" aria-label="Picture ${i + 1}">${avatarHtml({ e: i, c: sel.c })}</button>`).join('');
+    tones.innerHTML = chars ? `<span class="lbl">Skin tone</span>${TONES.map((t, i) => `<button class="avtone" data-t="${i}" aria-pressed="${(sel.t || 0) === i}" aria-label="Skin tone ${i + 1}" style="background:${t}"></button>`).join('')}` : '';
     card.querySelectorAll('.avcol').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.c === sel.c)));
     const big = card.querySelector('.avbig'); if (big) big.innerHTML = avatarHtml(sel, 'xl');
+    grid.querySelectorAll('.avpick').forEach((b) => b.addEventListener('click', () => { if (b.dataset.k) { sel.k = b.dataset.k; delete sel.e; } else { sel.e = +b.dataset.e; delete sel.k; } sfx('tap'); redraw(); }));
+    tones.querySelectorAll('.avtone').forEach((b) => b.addEventListener('click', () => { sel.t = +b.dataset.t; sfx('tap'); redraw(); }));
   };
-  card.querySelectorAll('.avpick').forEach((b) => b.addEventListener('click', () => { sel.e = +b.dataset.e; sfx('tap'); redraw(); }));
+  card.querySelectorAll('.avtabs .pill').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'chars') { if (!sel.k) { sel.k = CHARS[0][0]; delete sel.e; } } else if (sel.k) { delete sel.k; sel.e = 0; } sfx('tap'); redraw(); }));
   card.querySelectorAll('.avcol').forEach((b) => b.addEventListener('click', () => { sel.c = +b.dataset.c; sfx('tap'); redraw(); }));
   redraw();
 }
@@ -115,7 +128,7 @@ function newPin(sh, title, done, back) {
 /* ---------- create a profile ---------- */
 export function createProfile({ done, onClose } = {}) {
   const sh = sheet({ onClose });
-  const draft = { name: '', av: { e: Math.floor(Math.random() * EMOJI.length), c: Math.floor(Math.random() * BGS.length) }, age: 7 };
+  const draft = { name: '', av: { k: CHARS[Math.floor(Math.random() * CHARS.length)][0], t: 0, c: Math.floor(Math.random() * BGS.length) }, age: 7 };
   const stepInfo = (msg = '') => {
     const c = sh.set(`<h2>Make your player</h2><div class="avbig">${avatarHtml(draft.av, 'xl')}</div><label class="lbl" for="pn">Your username</label><input class="field" id="pn" maxlength="12" value="${esc(draft.name)}" placeholder="Pick a name" autocomplete="off" autocapitalize="words"><p class="err">${esc(msg)}</p>
       <p class="lbl">Pick a picture</p>${avatarGrid(draft.av)}<p class="lbl">How old are you?</p>${ageRow(draft.age)}<div class="row"><button class="btn big" id="nx">Next</button></div><button class="btn ghost big" id="cx">Cancel</button>`);

@@ -434,3 +434,13 @@ select.field.age{flex:none;width:112px;font-weight:800}
 .sctop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.sctop>div:not(.scbig){display:grid;justify-items:center;gap:4px;min-width:0}.sctop b{font:800 16px var(--disp);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scbig{font:800 44px var(--disp);white-space:nowrap}.scbig span{opacity:.5}
 .scrows{display:grid;gap:6px;text-align:left}.scrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:var(--r2);background:var(--bg)}.scrow b{font:800 18px var(--disp)}.scrow small{color:var(--muted);min-width:56px;text-align:right}
+
+/* character avatars */
+.avatar{overflow:hidden}.avatar .svgav{display:block;width:100%;height:100%}
+.avtabs{display:flex;gap:8px;justify-content:center}
+.avgrid{grid-template-columns:repeat(6,1fr)}
+.avtones{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:0}.avtones .lbl{margin:0 4px 0 0}
+.avtone{width:30px;height:30px;border-radius:50%;border:3px solid rgba(0,0,0,.2)}.avtone[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+.avpick .avatar{font-size:clamp(14px,4.2vw,24px)}
+@media (min-width:480px){.avgrid{grid-template-columns:repeat(8,1fr)}}
+@media (max-width:380px){.avgrid{grid-template-columns:repeat(4,1fr)}}
