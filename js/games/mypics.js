@@ -42,6 +42,31 @@ export function floodFill(c, sx, sy, rgb, tol = 170) {
   g.putImageData(img, 0, 0); return true;
 }
 
+let pdfReady = null;
+function loadPdfJs() {
+  if (!pdfReady) pdfReady = new Promise((res, rej) => {
+    if (window.pdfjsLib) return res(window.pdfjsLib);
+    const s = document.createElement('script'); s.src = 'vendor/pdfjs/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; res(window.pdfjsLib); };
+    s.onerror = () => { pdfReady = null; rej(new Error('pdf')); }; document.head.appendChild(s);
+  });
+  return pdfReady;
+}
+export const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+// One PDF (for example "50 free printable pages") becomes one picture per page.
+export async function preparePdf(file, onPage, max = 80) {
+  const lib = await loadPdfJs(), doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise, out = [], base = (file.name || 'pages').replace(/\.[^.]+$/, '').slice(0, 24);
+  for (let i = 1; i <= Math.min(doc.numPages, max); i++) {
+    if (onPage) onPage(i, Math.min(doc.numPages, max));
+    const page = await doc.getPage(i), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1000 / Math.max(v0.width, v0.height) });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: x, viewport: vp }).promise;
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    out.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + i, name: `${base} ${i}`, blob, w: c.width, h: c.height, added: Date.now() + i });
+  }
+  return out;
+}
+
 export async function editRaster(root, ctx, rec, back) {
   const url = URL.createObjectURL(rec.blob);
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });

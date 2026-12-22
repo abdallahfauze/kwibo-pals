@@ -1,5 +1,5 @@
 import { picturesFor, COLORS, NUM, PIC_CATEGORIES } from './pictures.js';
-import { listPics, addPic, prepare, editRaster } from './mypics.js';
+import { listPics, addPic, prepare, preparePdf, isPdf, editRaster } from './mypics.js';
 import { store, levelForAge, LEVELS, LEVEL_NAMES, esc, shuffle } from '../ui.js';
 import { swatches, svgToPng } from './artui.js';
 const svgOf = (p, labels) => `<svg viewBox="0 0 200 200" role="img" aria-label="${p.name} to colour">${p.regions.map((r, i) => `<${r.t} ${r.a} class="rg" data-i="${i}" data-n="${r.n}" fill="#ffffff"/>`).join('')}<g class="decor" pointer-events="none">${p.decor || ''}</g>${labels ? '<g class="labs"></g>' : ''}</svg>`;
@@ -25,15 +25,27 @@ function make(mode) {
         try { list = await listPics(); } catch (e) { failed = true; }
         const urls = list.map((r) => URL.createObjectURL(r.blob));
         root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types">${['All', ...PIC_CATEGORIES, 'My pictures'].map((c) => `<button class="pill sm" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
-          <div class="card" style="width:100%;text-align:center;display:grid;gap:10px"><b>Add your own colouring pages</b><p class="hint" style="margin:0">Pick black-and-white line drawings (PNG or JPG) from your phone or iPad, such as printable colouring pages you have saved. They stay on this device only and are never uploaded.</p>
-          <label class="btn big" style="cursor:pointer">Add pictures<input id="addf" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label><p class="err" id="mmsg">${failed ? 'This browser cannot keep pictures (private mode?).' : msg}</p></div>
+          <div class="card" style="width:100%;text-align:center;display:grid;gap:10px"><b>Add your own colouring pages</b><p class="hint" style="margin:0">Pick black-and-white line drawings (PNG, JPG or a whole PDF pack of pages) from your phone or iPad, such as printable colouring pages you have saved. They stay on this device only and are never uploaded.</p>
+          <label class="btn big" style="cursor:pointer">Add pictures<input id="addf" type="file" accept="image/*,application/pdf,.pdf" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
+          <p class="hint" style="margin:0"><b>Quicker from the web:</b> on a picture you find online, press and hold, choose <b>Copy</b> (or <b>Copy image</b>), then press and hold in the box below and choose <b>Paste</b>. You can also paste a picture link, or drag pictures onto this card.</p>
+          <div class="row" style="flex-wrap:nowrap"><input class="field" id="pastebox" placeholder="Paste a picture or a picture link here" autocomplete="off" aria-label="Paste a picture or a picture link"><button class="pill" id="addlink">Add</button></div><p class="err" id="mmsg" role="status">${failed ? 'This browser cannot keep pictures (private mode?).' : msg}</p></div>
           <div class="pics">${list.map((r, i) => `<button class="pic" data-id="${r.id}" aria-label="${esc(r.name)}"><span class="thumb"><img alt="" src="${urls[i]}" style="width:100%;height:100%;object-fit:contain"></span><b>${esc(r.name)}</b></button>`).join('')}</div></div>`;
         root.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat; seen = new Set(); urls.forEach((u) => URL.revokeObjectURL(u)); ctx.sfx('tap'); chooser(); }));
-        root.querySelector('#addf').addEventListener('change', async (e) => {
-          const files = [...e.target.files]; let n = 0, bad = 0;
-          for (const f of files) { try { await addPic(await prepare(f)); n++; } catch (err) { bad++; } }
-          ctx.sfx(n ? 'good' : 'bad'); mineChooser(n ? `Added ${n} picture${n > 1 ? 's' : ''}.${bad ? ` ${bad} could not be read.` : ''}` : 'Those files could not be read as pictures.');
-        });
+        const card = root.querySelector('.card'), box = root.querySelector('#pastebox'), say = (t) => { const m = root.querySelector('#mmsg'); if (m) m.textContent = t; };
+        const ingest = async (blobs) => { let n = 0, bad = 0; for (const f of blobs) { try { if (isPdf(f)) { const pages = await preparePdf(f, (i, t) => say(`Importing page ${i} of ${t}…`)); for (const r of pages) { await addPic(r); n++; } } else { await addPic(await prepare(f)); n++; } } catch (err) { bad++; } } ctx.sfx(n ? 'good' : 'bad'); mineChooser(n ? `Added ${n} picture${n > 1 ? 's' : ''}.${bad ? ` ${bad} could not be read.` : ''}` : 'That could not be read as a picture.'); };
+        const fromUrl = async (u) => {
+          u = (u || '').trim().split(/\s+/)[0]; if (!/^https?:\/\//i.test(u)) return say('Paste a link that starts with http, or paste the picture itself.');
+          say('Fetching…');
+          try { const r = await fetch(u, { mode: 'cors' }); if (!r.ok) throw new Error('bad'); const b = await r.blob(); if (!/^image\//.test(b.type)) throw new Error('not an image'); const f = new File([b], decodeURIComponent((u.split('?')[0].split('/').pop() || 'picture')).replace(/\.[^.]+$/, '') || 'picture', { type: b.type }); await ingest([f]); }
+          catch (e) { ctx.sfx('bad'); say("That site doesn't let this page download its pictures. Press and hold the picture, choose Copy (or Save to Photos), then paste it or use Add pictures."); }
+        };
+        box.addEventListener('paste', (e) => { const files = [...(e.clipboardData ? e.clipboardData.files : [])].filter((f) => /^image\//.test(f.type) || isPdf(f)); if (files.length) { e.preventDefault(); ingest(files); return; } const t = e.clipboardData && e.clipboardData.getData('text'); if (t && /^https?:/i.test(t.trim())) { e.preventDefault(); box.value = t.trim(); fromUrl(t); } });
+        box.addEventListener('keydown', (e) => { if (e.key === 'Enter') fromUrl(box.value); });
+        root.querySelector('#addlink').addEventListener('click', () => fromUrl(box.value));
+        ['dragenter', 'dragover'].forEach((ev) => card.addEventListener(ev, (e) => { e.preventDefault(); card.style.outline = '3px dashed var(--btn)'; }));
+        ['dragleave', 'drop'].forEach((ev) => card.addEventListener(ev, () => { card.style.outline = ''; }));
+        card.addEventListener('drop', (e) => { e.preventDefault(); const dt = e.dataTransfer, files = [...(dt.files || [])].filter((f) => /^image\//.test(f.type) || isPdf(f)); if (files.length) ingest(files); else { const u = dt.getData('text/uri-list') || dt.getData('text/plain'); if (u) fromUrl(u); } });
+        root.querySelector('#addf').addEventListener('change', (e) => { const files = [...e.target.files]; if (files.length) ingest(files); });
         root.querySelectorAll('.pic').forEach((b) => b.addEventListener('click', () => { const r = list.find((x) => x.id === b.dataset.id); ctx.sfx('pop'); editRaster(root, ctx, r, () => mineChooser()); }));
       }
       function chooser(redo = true) {
