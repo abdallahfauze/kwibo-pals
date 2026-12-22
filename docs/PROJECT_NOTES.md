@@ -1,6 +1,6 @@
-# Play Pals: project record
+# Kwibo Pals: project record
 
-Working name: **Play Pals** (the name is not final; see "Open decisions"). A web app of simple games for kids aged 4 to 12. Plain HTML, CSS and JavaScript, no build step, no server, no tracking. Built in a Claude Code session on 22 to 24 December 2026 for the owner of the Kwillit apps.
+Name: **Kwibo Pals** (chosen by the owner on 24 Dec 2026, replacing the working name Play Pals). Planned address: **https://kwibo.kwillit.com**. A web app of simple games for kids aged 4 to 12. Plain HTML, CSS and JavaScript, no build step, no server, no tracking. Built in a Claude Code session on 22 to 24 December 2026 for the owner of the Kwillit apps.
 
 Status at the time of writing: built and tested locally in `/home/user/kids-games` (git repo, one commit plus later uncommitted work, **not pushed anywhere yet**). Nothing is live. A GitHub repo and a web address are still needed (see "What is needed from the owner").
 
@@ -224,3 +224,10 @@ No install step. Deploy by pushing the folder to a static host.
   - Avoid "Kwillbot(s)": sounds like QuillBot, an existing writing product.
   - Not tied to Kwill: Bleepville, Wobblebot, Giggle Gadget, Robo Rumpus, Beepsy.
   - A made-up K spelling avoids many "Quill..." names, but names that sound alike can still conflict. Check the App Store, Google Play, domain names and trademark registers (USPTO, EUIPO, local) before choosing.
+
+## 12. Update: final name and address
+
+- **Name: Kwibo Pals.** **Address: https://kwibo.kwillit.com** (subdomain of kwillit.com).
+- The repo root now has a `CNAME` file (`kwibo.kwillit.com`) and `.nojekyll`, which GitHub Pages needs for the custom domain.
+- Steps to go live: create the public repo, grant access, push, turn on Pages with the custom domain, add one DNS record (`CNAME kwibo -> <github-user>.github.io`), enforce HTTPS, test on devices.
+- Logo files and the Robo mark are unchanged. Some older sections of this file still say "Play Pals" because they record what happened at the time; the app itself now says Kwibo Pals.

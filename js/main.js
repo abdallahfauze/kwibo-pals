@@ -30,7 +30,7 @@ const THEMES = [
   { id: 'neon', name: 'Neon', sw: '#2DFFC0' },
 ];
 const ROBO = 'Robo';
-const APP_NAME = 'Play Pals'; // change here, in index.html and in manifest.webmanifest to rename the app
+const APP_NAME = 'Kwibo Pals'; // change here, in index.html and in manifest.webmanifest to rename the app
 const logoMark = () => '<img class="logo" src="logo.svg" alt="" width="72" height="72">';
 const app = document.getElementById('app');
 const root = document.documentElement;

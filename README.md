@@ -1,4 +1,4 @@
-# Play Pals
+# Kwibo Pals
 
 Simple two-player and play-against-Robo games for kids. Plain HTML, CSS and JavaScript (ES modules): no build step, no accounts, no tracking, no ads.
 
