@@ -429,3 +429,8 @@ select.field.age{flex:none;width:112px;font-weight:800}
 
 .hero .logo{width:68px;height:68px;flex:none;animation:bob 2.6s ease-in-out infinite}
 @media (min-width:700px){.hero .logo{width:88px;height:88px}}
+
+/* scorecard */
+.sctop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.sctop>div:not(.scbig){display:grid;justify-items:center;gap:4px;min-width:0}.sctop b{font:800 16px var(--disp);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scbig{font:800 44px var(--disp);white-space:nowrap}.scbig span{opacity:.5}
+.scrows{display:grid;gap:6px;text-align:left}.scrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:var(--r2);background:var(--bg)}.scrow b{font:800 18px var(--disp)}.scrow small{color:var(--muted);min-width:56px;text-align:right}

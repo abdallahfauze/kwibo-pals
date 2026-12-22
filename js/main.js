@@ -152,7 +152,16 @@ function catScreen(id) {
 }
 
 /* ---------- game ---------- */
-const sessions = {}; // wins per game + mode, kept until the page closes
+/* ---------- scorecards: head-to-head wins per pair of players, kept between visits ---------- */
+const memScores = {};
+const keepScores = () => store.get('keepScore', true);
+const allScores = () => (keepScores() ? store.get('scores', {}) : memScores);
+const saveScores = (s) => { if (keepScores()) store.set('scores', s); };
+const sideId = (i, cpu) => (i === 1 && cpu ? 'robo' : seatP(i) ? seatP(i).id : 'g:' + nameOf(i).toLowerCase());
+const pairKey = (cpu) => [sideId(0, cpu), sideId(1, cpu)].sort().join('~');
+function pairRec(cpu) { const all = allScores(), k = pairKey(cpu); if (!all[k]) all[k] = { since: Date.now(), games: {} }; return [all, all[k]]; }
+function gameWins(cpu, gid) { const [, r] = pairRec(cpu), g = r.games[gid] || { w: {}, d: 0 }; return [g.w[sideId(0, cpu)] || 0, g.w[sideId(1, cpu)] || 0, g.d || 0]; }
+function addResult(cpu, gid, winner) { const [all, r] = pairRec(cpu); const g = r.games[gid] = r.games[gid] || { w: {}, d: 0 }; if (winner < 0) g.d++; else { const id = sideId(winner, cpu); g.w[id] = (g.w[id] || 0) + 1; } saveScores(all); }
 function soloScreen(game) {
   app.innerHTML = `<div class="topbar"><button class="rbtn" id="back" aria-label="Back">${svgBtn('<path d="M15 5l-7 7 7 7"/>')}</button><h2>${esc(game.name)}</h2>${themeBtn()}${soundBtn()}</div><div class="statusbar"><span id="mas">${mascot('happy')}</span><div class="bubble" id="status" aria-live="polite"></div></div><div class="stage" id="stage"></div>`;
   document.getElementById('back').addEventListener('click', () => go('#/cat/' + game.cat));
@@ -174,11 +183,11 @@ function gameScreen(game) {
   const LV = game.lv4 ? LEVELS : ['easy', 'medium', 'hard'];
   const autoLevel = () => { const l = levelForAge(youngest(prefs.mode === 'cpu')); return LV.includes(l) ? l : 'easy'; };
   const effLevel = () => (prefs.level && LV.includes(prefs.level) ? prefs.level : autoLevel());
-  const sk = () => game.id + ':' + prefs.mode + ':' + PF.seatIds().join('|');
   app.innerHTML = `<div class="topbar"><button class="rbtn" id="back" aria-label="Back to ${esc(game.cat)} games">${svgBtn('<path d="M15 5l-7 7 7 7"/>')}</button><h2>${esc(game.name)}</h2>${themeBtn()}${soundBtn()}</div>
-  <div class="score" id="score"></div><div class="statusbar"><span id="mas">${mascot('happy')}</span><div class="bubble" id="status" aria-live="polite"></div></div><div class="stage" id="stage"></div>`;
+  <div class="score" id="score"></div><div class="row" style="margin:-2px 0 10px"><button class="pill" id="scbtn">Scorecard</button></div><div class="statusbar"><span id="mas">${mascot('happy')}</span><div class="bubble" id="status" aria-live="polite"></div></div><div class="stage" id="stage"></div>`;
   document.getElementById('back').addEventListener('click', () => go('#/cat/' + game.cat));
   wireTools();
+  document.getElementById('scbtn').addEventListener('click', () => { sfx('tap'); scorecardSheet(); });
   const stage = document.getElementById('stage');
   let round = 0, running = false;
   const timers = [], extra = [];
@@ -186,7 +195,7 @@ function gameScreen(game) {
   cleanups.push(clearAll);
 
   const P = () => [nameOf(0), prefs.mode === 'cpu' ? ROBO : nameOf(1)];
-  const sess = () => (sessions[sk()] = sessions[sk()] || [0, 0]);
+  const sess = () => gameWins(prefs.mode === 'cpu', game.id);
   function scoreboard(turn = null, sub = ['', '']) {
     const nm = P(), w = sess();
     document.getElementById('score').innerHTML = [0, 1].map((i) => {
@@ -204,6 +213,31 @@ function gameScreen(game) {
     applySeatTheme(); resetLevelPrefs();
     if (i === 1 && prefs.mode === 'cpu' && seatP(1)) { prefs.mode = 'two'; store.set('prefs.' + game.id, prefs); }
     if (running) { round = 0; play(); } else setup();
+  }
+  function scorecardSheet() {
+    const cpu = prefs.mode === 'cpu', nm = P();
+    const ov = document.createElement('div'); ov.className = 'overlay sheet'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
+    let confirmAll = false, confirmOne = false;
+    const draw = () => {
+      const [, r] = pairRec(cpu), ids = [sideId(0, cpu), sideId(1, cpu)];
+      const tot = [0, 0, 0]; Object.values(r.games).forEach((g) => { tot[0] += g.w[ids[0]] || 0; tot[1] += g.w[ids[1]] || 0; tot[2] += g.d || 0; });
+      const rows = GAMES.filter((g) => r.games[g.id]).map((g) => { const x = r.games[g.id]; return `<div class="scrow"><span>${esc(g.name)}</span><b>${x.w[ids[0]] || 0} - ${x.w[ids[1]] || 0}</b><small>${x.d ? x.d + ' draw' + (x.d > 1 ? 's' : '') : ''}</small></div>`; }).join('');
+      const av = (i) => { const p = cpu && i === 1 ? null : seatP(i); return p ? PF.avatarHtml(p.av, 'lg') : `<span class="badge p${i + 1}" aria-hidden="true">${i + 1}</span>`; };
+      ov.innerHTML = `<div class="card sheetcard"><h2>Scorecard</h2>
+        <div class="sctop"><div>${av(0)}<b>${esc(nm[0])}</b></div><div class="scbig">${tot[0]} <span>-</span> ${tot[1]}</div><div>${av(1)}<b>${esc(nm[1])}</b></div></div>
+        <p class="hint" style="text-align:center">${tot[2] ? tot[2] + ' draw' + (tot[2] > 1 ? 's' : '') + ' · ' : ''}counting since ${new Date(r.since).toLocaleDateString()}</p>
+        <div class="scrows">${rows || '<p class="hint" style="text-align:center">No games played yet. Win one and it shows up here.</p>'}</div>
+        <button class="pill" id="keep" aria-pressed="${keepScores()}">Keep score between visits: ${keepScores() ? 'on' : 'off'}</button>
+        <button class="btn ghost big" id="r1">${confirmOne ? 'Tap again to reset ' + esc(game.name) : 'Reset ' + esc(game.name) + ' only'}</button>
+        <button class="btn ghost big danger" id="rall">${confirmAll ? 'Tap again to start a new scorecard' : 'Start a new scorecard (all games)'}</button>
+        <button class="btn big" id="cl">Close</button></div>`;
+      ov.querySelector('#cl').addEventListener('click', () => { ov.remove(); scoreboard(null); });
+      ov.querySelector('#keep').addEventListener('click', () => { const on = !keepScores(); if (on) { const mine = JSON.parse(JSON.stringify(memScores)); store.set('keepScore', true); const all = store.get('scores', {}); Object.keys(mine).forEach((k) => { if (!all[k]) all[k] = mine[k]; }); store.set('scores', all); } else { const all = store.get('scores', {}); Object.keys(all).forEach((k) => { memScores[k] = all[k]; }); store.set('keepScore', false); } sfx('tap'); draw(); });
+      ov.querySelector('#r1').addEventListener('click', () => { if (!confirmOne) { confirmOne = true; confirmAll = false; return draw(); } const [all, rr] = pairRec(cpu); delete rr.games[game.id]; saveScores(all); confirmOne = false; sfx('pop'); draw(); });
+      ov.querySelector('#rall').addEventListener('click', () => { if (!confirmAll) { confirmAll = true; confirmOne = false; return draw(); } const [all] = pairRec(cpu); delete all[pairKey(cpu)]; saveScores(all); confirmAll = false; sfx('pop'); draw(); });
+    };
+    ov.addEventListener('pointerdown', (e) => { if (e.target === ov) { ov.remove(); scoreboard(null); } });
+    draw();
   }
   function setup() {
     clearAll(); running = false;
@@ -240,7 +274,7 @@ function gameScreen(game) {
   }
   function finish(winner, text) {
     if (!running) return; running = false; clearAll();
-    const nm = P(); const w = sess(); if (winner >= 0) w[winner]++;
+    const nm = P(); addResult(prefs.mode === 'cpu', game.id, winner);
     const humanWon = winner >= 0 && !(prefs.mode === 'cpu' && winner === 1);
     [0, 1].forEach((i) => { const sp = seatP(i); if (sp && !(prefs.mode === 'cpu' && i === 1)) PF.addStats(sp.id, winner === i); });
     scoreboard(winner >= 0 ? winner : null, ['', '']);
