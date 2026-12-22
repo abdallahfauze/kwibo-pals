@@ -210,3 +210,17 @@ python3 -m http.server 8080        # then open http://localhost:8080
 ```
 
 No install step. Deploy by pushing the folder to a static host.
+
+## 11. Update: logo chosen and name shortlist
+
+- **Logo chosen: option 8, "Robo"** (owner: "for lack of better option, let's stick to option eight"). Files: `logo.svg` (mark, used in the home header), `icon.svg` (browser tab icon, lavender tile), `favicon.ico` (16, 32, 48 px), `favicon-32x32.png`, `apple-touch-icon.png` (180 px, opaque), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (safe-zone padding for Android adaptive icons), `manifest.webmanifest`. The tiny sizes use a bolder, larger Robo so the face still reads at 16 px.
+- **Renaming the app**: the name lives in `APP_NAME` in `js/main.js`, the `<title>`, `description` and apple title in `index.html`, and `manifest.webmanifest`.
+- **Name shortlist (availability NOT checked)**, tied to Kwill(it), the quill brand, and to Robo:
+  1. **Kwillbo** (Kwill + Robo): short, coined, fits the logo. Recommended.
+  2. **Kwilly Play**: friendly, sits naturally at `play.kwillit.com`.
+  3. **Kwillville**: a little town of games, one street per category.
+  4. **Kwill & Robo**: a storybook duo, good for characters and stickers.
+  5. **Kwillpals**: close to the current name, with the brand tie.
+  - Avoid "Kwillbot(s)": sounds like QuillBot, an existing writing product.
+  - Not tied to Kwill: Bleepville, Wobblebot, Giggle Gadget, Robo Rumpus, Beepsy.
+  - A made-up K spelling avoids many "Quill..." names, but names that sound alike can still conflict. Check the App Store, Google Play, domain names and trademark registers (USPTO, EUIPO, local) before choosing.

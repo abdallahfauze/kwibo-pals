@@ -426,3 +426,6 @@ select.field.age{flex:none;width:112px;font-weight:800}
 .prow{flex-wrap:wrap}.prow .field:not(.age){flex:1 1 150px}.prow select.field.age{flex:1 1 100px}
 
 .friend{display:flex;justify-content:center}.friend:empty{display:none}
+
+.hero .logo{width:68px;height:68px;flex:none;animation:bob 2.6s ease-in-out infinite}
+@media (min-width:700px){.hero .logo{width:88px;height:88px}}

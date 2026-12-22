@@ -30,6 +30,8 @@ const THEMES = [
   { id: 'neon', name: 'Neon', sw: '#2DFFC0' },
 ];
 const ROBO = 'Robo';
+const APP_NAME = 'Play Pals'; // change here, in index.html and in manifest.webmanifest to rename the app
+const logoMark = () => '<img class="logo" src="logo.svg" alt="" width="72" height="72">';
 const app = document.getElementById('app');
 const root = document.documentElement;
 
@@ -81,7 +83,7 @@ function entryScreen() {
   const list = PF.listProfiles();
   const loggedIn = (p) => { PF.login(0, p); applySeatTheme(); route(); };
   const guest = () => { setGuest(); if (!ages) { welcomeScreen(); } else route(); };
-  app.innerHTML = `<header class="hero">${mascot('cheer')}<div><h1>${list.length ? "Who's playing?" : 'Welcome!'}</h1><p>${list.length ? 'Tap your picture to log in' : 'Make your player to save your name, picture and age'}</p></div><div class="tools">${soundBtn()}</div></header>
+  app.innerHTML = `<header class="hero">${logoMark()}<div><h1>${list.length ? "Who's playing?" : 'Welcome!'}</h1><p>${list.length ? 'Tap your picture to log in' : 'Make your player to save your name, picture and age'}</p></div><div class="tools">${soundBtn()}</div></header>
   ${list.length ? `<div class="plist">${list.map((p) => `<button class="pcard" data-id="${p.id}">${PF.avatarHtml(p.av, 'lg')}<b>${esc(p.name)}</b><small>Age ${p.age}</small></button>`).join('')}</div>` : ''}
   <div class="stack"><button class="btn big" id="new">${list.length ? 'New player' : 'Make my player'}</button><button class="btn ghost big" id="gst">Play as a guest</button></div>
   <p class="hint" style="text-align:center;margin-top:14px">Players are saved on this device only. Nothing is sent anywhere.</p>`;
@@ -97,7 +99,7 @@ function welcomeScreen() {
   const AGES = [4, 5, 6, 7, 8, 9, 10, 11, 12];
   const row = (i) => `<div class="prow"><span class="badge p${i + 1}" aria-hidden="true">${i + 1}</span><input class="field" id="w${i}" maxlength="12" placeholder="Player ${i + 1} name" value="${esc(names[i] || '')}" autocomplete="off" aria-label="Player ${i + 1} name"></div>
     <div class="ages" role="group" aria-label="Player ${i + 1} age">${AGES.map((a) => `<button class="pill age" data-p="${i}" data-a="${a}" aria-pressed="${pick[i] === a}">${a}</button>`).join('')}</div>`;
-  app.innerHTML = `<header class="hero">${mascot('cheer')}<div><h1>Hi there!</h1><p>Tell us your names and ages. We'll pick games and levels that fit.</p></div></header>
+  app.innerHTML = `<header class="hero">${logoMark()}<div><h1>Hi there!</h1><p>Tell us your names and ages. We'll pick games and levels that fit.</p></div></header>
   <section class="card players" aria-label="Players"><h3>Player 1: how old are you?</h3>${row(0)}<h3 style="margin-top:8px">Player 2: how old are you?</h3>${row(1)}<p class="hint">You can change these any time on the home screen. Nothing leaves this device.</p></section>
   <button class="btn big" id="ok" style="margin-top:18px">Let's play!</button>`;
   app.querySelectorAll('.age').forEach((b) => b.addEventListener('click', () => { pick[+b.dataset.p] = +b.dataset.a; sfx('tap'); app.querySelectorAll(`.age[data-p="${b.dataset.p}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
@@ -119,7 +121,7 @@ function wireSeats() {
 function homeScreen() {
   const cnt = (c) => GAMES.filter((g) => g.cat === c.id).length;
   app.innerHTML = `
-  <header class="hero">${mascot('happy')}<div><h1>Play Pals</h1><p>Games for two, or play against Robo</p></div><div class="tools">${soundBtn()}</div></header>
+  <header class="hero">${logoMark()}<div><h1>${APP_NAME}</h1><p>Games for two, or play against Robo</p></div><div class="tools">${soundBtn()}</div></header>
   <section class="card players" aria-label="Players">
     <h3>Who's playing?</h3>
     ${seatRow(0)}${seatRow(1)}
