@@ -149,7 +149,7 @@ PINs, secret answers and the grown-up code are stored as salted SHA-256 hashes (
 ### Security and privacy notes
 
 - This is a convenience lock for a shared family device. It is not account security: anyone with the browser's developer tools can read or delete local data, and a 3 or 4 number PIN can be guessed offline.
-- In local (guest) mode profiles do **not** follow a child to another phone or browser; clearing site data deletes them. Phase two (section 14) adds an optional grown-up family account; it needs the owner's Firebase project and a children's-privacy review (COPPA, GDPR-K) before launch.
+- In local (guest) mode profiles do **not** follow a child to another phone or browser; clearing site data deletes them. Phase two (section 15) adds an optional grown-up family account; it needs the owner's Firebase project and a children's-privacy review (COPPA, GDPR-K) before launch.
 - No photos are collected: pictures are emoji avatars only (chosen deliberately for child safety).
 - No third-party scripts except Google Fonts (a CDN stylesheet).
 
@@ -240,7 +240,7 @@ No install step. Deploy by pushing the folder to a static host.
 - **No licensed characters.** Characters from games, cartoons and movies are owned by their studios and can cause app-store takedowns, so only original characters are used.
 - **Phase two (planned): cross-device profiles.** A grown-up family account (email and password) with kid profiles, avatars, ages, PIN hashes and scorecards stored in a cloud database, so a child can log in from a phone or an iPad. Needs a Firebase or Supabase project, strict per-family access rules, a parent-consent step, and an updated privacy page for children's data (COPPA, GDPR-K). To be built on a separate branch so the live site is never affected.
 
-## 14. Update: phase two, cross-device family accounts (branch `cloud-sync`, NOT merged)
+## 15. Update: phase two, cross-device family accounts (branch `cloud-sync`, NOT merged)
 
 Owner's request: "persistent data across multiple devices like kids profiles and their avatars... they could login through my phone sometime to play or from their iPads."
 
@@ -262,3 +262,11 @@ Owner's request: "persistent data across multiple devices like kids profiles and
 - Local kids that were not uploaded stay on their device only; a kid with the same name as a family kid is shown as not uploadable. The cloud pull only refreshes the picker or home screen, never a running game.
 - App Check is not wired in (listed as optional in `CLOUD_SETUP.md`).
 - Needs a lawyer's review (COPPA, GDPR-K, consent wording, data location) before real launch.
+
+## 14. Update: neutral looks and a big Art studio library
+
+- **Looks:** the first-launch look is now **Mint** (light green, neutral). New dark looks: **Ocean** (dark blue) and **Graphite** (dark grey), alongside the existing dark Neon. Candy, Clay and Comic remain. Seven looks in all. The default look is no longer written to storage, so only a deliberate choice is saved.
+- **Art studio library:** 159 original pictures (was 11) in 14 types: Heroes, Fashion, Racers, Blocks, Pixel, Animals, Dinosaurs, Vehicles, Space, Fairy tales, Food, Nature, Sports, Places. Code: `js/games/library.js` (generators for animals, heroes, fashion, race cars, toy bricks and pixel art, plus hand-built scenes) merged in `js/games/pictures.js`. Every picture has regions numbered 1 to 8 for Colour by Number, and a level from region count (Starter up to 5 regions, Easy 6 to 8, Medium 9 to 11, Hard 12+; the tiny 6x6 pixel pictures are Starter).
+- **Chooser:** shows six pictures at a time. The **New pictures** button swaps in six unseen ones (no repeats until the pool is used up), there are type chips (All, Heroes, Fashion, ...) and level pills. The same drawings are also the images in Sliding Tiles and Jigsaw.
+- **Licensed characters:** Spider-Man, Marvel and DC heroes, Barbie, Peppa Pig, Lego, Minecraft, Need for Speed and similar were **not** drawn: they are owned by their companies and using them or close lookalikes in an app risks takedowns and legal letters. Original characters in the same spirit were made instead (heroes with capes and emblems, doll-style fashion characters, race cars, toy-brick builds, blocky pixel art, a cartoon animal family). If the owner obtains a licence, the official artwork can be wired in.
+- Gallery of all pictures (private artifact): https://claude.ai/artifact/Hh6PziAARvQD5MD96vxGA5

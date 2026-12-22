@@ -65,7 +65,7 @@ Handy: the Firebase console shows `families/{uid}` with a `kids` and `scores` co
 | 11 | uid `u1` | delete own kid, own score, own family | allowed |
 | 12 | uid `u1` | read/write `families/u1/other/x` or any path outside `families/` | denied |
 
-If a rule is too strict for real data (for example a theme name we add later), edit `firestore.rules` and the matching fake-backend check in `tests/cloud.test.js` together.
+If a rule is too strict for real data, edit `firestore.rules` and the matching fake-backend check in `tests/cloud.test.js` together.
 
 ## What the app stores
 

@@ -64,7 +64,7 @@ service cloud.firestore {
         && (d.pinLen == 3 || d.pinLen == 4)
         && (!('q' in d) || isStr(d.q, 1, 12))
         && (!('aHash' in d) || isStr(d.aHash, 1, 80))
-        && (!('theme' in d) || d.theme in ['candy', 'clay', 'comic', 'neon'])
+        && (!('theme' in d) || isStr(d.theme, 1, 12))      // look name, e.g. mint, ocean, neon
         && isInt(d.wins, 0, 1000000)
         && isInt(d.played, 0, 1000000)
         && d.best is map && d.best.size() <= 100      // keys like "slide_easy": best seconds
