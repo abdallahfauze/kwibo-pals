@@ -24,6 +24,9 @@ const CATS = [
   { id: 'puzzle', name: 'Puzzles', blurb: 'Solve them all' },
 ];
 const THEMES = [
+  { id: 'mint', name: 'Mint', sw: '#2E9468' },
+  { id: 'ocean', name: 'Ocean', sw: '#3B82F6' },
+  { id: 'graphite', name: 'Graphite', sw: '#E5654A' },
   { id: 'candy', name: 'Candy', sw: '#FF5C8A' },
   { id: 'clay', name: 'Clay', sw: '#B7A6F2' },
   { id: 'comic', name: 'Comic', sw: '#FFE45E' },
@@ -52,7 +55,7 @@ const guestFlag = () => { try { return sessionStorage.getItem('playpals.guest') 
 const setGuest = () => { try { sessionStorage.setItem('playpals.guest', '1'); } catch (e) { /* ignore */ } };
 const ready = () => !!seatP(0) || (ages && (!PF.hasProfiles() || guestFlag()));
 function applySeatTheme() { const p = seatP(0); if (p && p.theme && p.theme !== theme()) setTheme(p.theme); }
-function setTheme(t) { root.setAttribute('data-theme', t); store.set('theme', t); const sp = PF.seatProfile(0); if (sp && sp.theme !== t) PF.update(sp.id, { theme: t }); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#fff'; }
+function setTheme(t, save = true) { root.setAttribute('data-theme', t); if (save) store.set('theme', t); const sp = PF.seatProfile(0); if (sp && sp.theme !== t) PF.update(sp.id, { theme: t }); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#fff'; }
 const theme = () => root.getAttribute('data-theme');
 function cycleTheme() { const i = THEMES.findIndex((t) => t.id === theme()); setTheme(THEMES[(i + 1) % THEMES.length].id); }
 
@@ -292,5 +295,5 @@ function gameScreen(game) {
   setup();
 }
 
-setTheme(theme());
+setTheme(theme(), false);
 route();

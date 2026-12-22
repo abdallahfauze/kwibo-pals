@@ -40,6 +40,33 @@
   --btn:#7AA2FF;--btn-ink:#0B0A22;--cell:#100E2E;--field:#100E2E;--mascot:#2DFFC0;--stroke:4.5;--hit:#241F5E;
   --ok:#2DFFC0;--bad:#FF6B81;color-scheme:dark;
 }
+
+/* neutral and dark looks */
+:root[data-theme="mint"]{
+  --bg:#EEF6F0;--ink:#1F3B2F;--muted:#5B7A6B;--card:#FFFFFF;--line:#D3E6D9;
+  --p1:#E4572E;--p2:#2D6CDF;
+  --cat-board:#2E9468;--cat-word:#2C74C8;--cat-brain:#7B5FD0;--cat-quick:#D9822B;--cat-art:#D4577A;--cat-puzzle:#1E9AA0;--tink:#fff;
+  --disp:"Baloo 2",Nunito,system-ui,sans-serif;--r:22px;--r2:14px;--bw:0px;
+  --sh:0 5px 0 rgba(31,59,47,.2);--sh2:0 3px 0 rgba(31,59,47,.14);
+  --btn:#2E9468;--btn-ink:#fff;--cell:#fff;--field:#fff;--mascot:#9BDDB8;--stroke:5;--hit:#D9F0E2;color-scheme:light;
+}
+:root[data-theme="ocean"]{
+  --bg:#0E1B2E;--ink:#E8F1FF;--muted:#93A9C7;--card:#162A45;--line:#26435F;
+  --p1:#FF8A5B;--p2:#5BD0FF;
+  --cat-board:#2F6FDB;--cat-word:#119E8E;--cat-brain:#7A56D6;--cat-quick:#D68A12;--cat-art:#D4527F;--cat-puzzle:#1B9CBA;--tink:#fff;
+  --disp:Fredoka,Nunito,system-ui,sans-serif;--r:22px;--r2:14px;--bw:0px;
+  --sh:0 5px 0 rgba(0,0,0,.4);--sh2:0 3px 0 rgba(0,0,0,.35);
+  --btn:#3B82F6;--btn-ink:#fff;--cell:#1C3555;--field:#12233B;--mascot:#7FD0FF;--stroke:5;--hit:#24476E;--ok:#34D399;--bad:#FB7185;color-scheme:dark;
+}
+:root[data-theme="graphite"]{
+  --bg:#17181B;--ink:#F2F2F0;--muted:#A1A1A8;--card:#232428;--line:#35363C;
+  --p1:#FF7A45;--p2:#44C2B8;
+  --cat-board:#CC5A41;--cat-word:#2F9F83;--cat-brain:#6F62DD;--cat-quick:#C79428;--cat-art:#3F8DD6;--cat-puzzle:#B5559A;--tink:#fff;
+  --disp:Fredoka,Nunito,system-ui,sans-serif;--r:20px;--r2:14px;--bw:0px;
+  --sh:0 5px 0 rgba(0,0,0,.5);--sh2:0 3px 0 rgba(0,0,0,.45);
+  --btn:#E5654A;--btn-ink:#fff;--cell:#2C2D32;--field:#1D1E21;--mascot:#FFC857;--stroke:5;--hit:#3A3B42;--ok:#3DD6A0;--bad:#FF6B6B;color-scheme:dark;
+}
+:root[data-theme="mint"] body,:root[data-theme="ocean"] body,:root[data-theme="graphite"] body{background-image:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:600 16px/1.4 var(--body);
