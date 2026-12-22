@@ -87,10 +87,11 @@ export const PICTURES = [
     decor: '<path d="M96 70Q86 44 76 38M104 70Q114 44 124 38" fill="none" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>' },
 ];
 
-import { LIBRARY, CATEGORIES } from './library.js';
-const OLDCAT = { apple: 'Food', balloon: 'Vehicles', icecream: 'Food', star: 'Space', fish: 'Nature', rocket: 'Space', house: 'Places', butterfly: 'Nature', cat: 'Animals', flower: 'Nature', castle: 'Fairy tales' };
+import { LIBRARY } from './library.js';
+import { LIBRARY2 } from './library2.js';
+const OLDCAT = { apple: 'Food', balloon: 'Vehicles', icecream: 'Food', star: 'Space', fish: 'Nature', rocket: 'Space', house: 'Places', butterfly: 'Nature', cat: 'Animals', flower: 'Nature', castle: 'Castles' };
 PICTURES.forEach((q) => { q.cat = OLDCAT[q.id] || 'Nature'; });
-PICTURES.push(...LIBRARY);
-export const PIC_CATEGORIES = [...CATEGORIES, 'Places'];
+PICTURES.push(...LIBRARY, ...LIBRARY2);
+export const PIC_CATEGORIES = ['Heroes', 'Fashion', 'Cars', 'Castles', 'Scenery', 'Space', 'Ships', 'Blocks', 'Pixel', 'Animals', 'Dinosaurs', 'Vehicles', 'Fairy tales', 'Food', 'Nature', 'Sports', 'Places'];
 export const LEVELS = ['starter', 'easy', 'medium', 'hard'];
 export const picturesFor = (level, cat) => PICTURES.filter((p) => p.lv <= LEVELS.indexOf(level) && (!cat || cat === 'All' || p.cat === cat)).sort((a, b) => a.lv - b.lv);
