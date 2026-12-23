@@ -109,7 +109,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
     await p.fill('#pn', name); await p.click(`.avpick[data-k="${key}"]`); await p.click(`.age[data-a="${age}"]`); await p.click('#nx');
     await typ(p, '123'); await okKey(p); await typ(p, '123'); await okKey(p);
     await p.click('#sk');
-    if (first) { await typ(p, '9999'); await p.waitForTimeout(250); await typ(p, '9999'); await p.waitForTimeout(500); }
+    if (first) await p.waitForTimeout(300); // kids are never asked for a grown-up code
     await p.waitForSelector('.seatbtn');
   }
   const gate = async (p, code = '9999') => { await p.click('#fam'); await p.waitForSelector('.pk'); await typ(p, code); };
@@ -127,7 +127,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
     await p.goto(base + '#/game/tictactoe'); await p.click('#mode [data-m="cpu"]'); await p.click('#start'); for (const i of [0, 3, 1, 4, 2]) await p.click(`.cell[data-i="${i}"]`).catch(() => {}); await p.waitForTimeout(1500);
     ok('a game can be played in local mode', (await p.locator('.overlay, #score').count()) > 0);
     ok('no cloud storage keys written', await p.evaluate(() => !localStorage.getItem('playpals.cloud') && !localStorage.getItem('fake.session')));
-    ok('profile and parent code are in localStorage as before', await p.evaluate(() => /pinHash/.test(localStorage.getItem('playpals.profiles')) && /"hash"/.test(localStorage.getItem('playpals.parent'))));
+    ok('profile saved locally; kids are not asked for a grown-up code', await p.evaluate(() => /pinHash/.test(localStorage.getItem('playpals.profiles')) && !localStorage.getItem('playpals.parent')));
     ok('Firebase SDK never requested', !blocked.some((u) => /firebasejs/.test(u)), blocked);
     await ctx.close();
     const d2 = await device({ cloud: false, cfgOnly: true });
@@ -143,11 +143,8 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
   await makeKid(a, 'Omar', { age: 8, key: 'ninja' });
   const ids = (await profiles(a)).reduce((o, p) => { o[p.name] = p.id; return o; }, {});
   ok('home shows Family sync + no status chip while not linked', (await a.locator('#fam').count()) === 1 && (await a.locator('.syncdot').count()) === 0);
-  await a.click('#fam'); await a.waitForSelector('.pk');
-  ok('Family sync is protected by the grown-up code', /Grown-ups only/.test(await text(a, '.sheetcard h2')));
-  await typ(a, '1111'); await a.waitForTimeout(400);
-  ok('wrong grown-up code is refused', /not right/.test(await text(a, '.err')) && (await a.locator('#mk').count()) === 0);
-  await typ(a, '9999'); await a.waitForSelector('#mk');
+  ok('kids were never asked for a grown-up code', !(await a.evaluate(() => localStorage.getItem('playpals.parent'))));
+  await a.click('#fam'); await a.waitForSelector('#mk');
   ok('no email or password fields on kid screens', (await a.locator('input[type=email]').count()) === 0);
   await a.click('#mk'); await a.waitForSelector('#fe');
   ok('create form has labelled email, password, two consent boxes, nickname hint', (await a.locator('label[for=fe]').count()) === 1 && (await a.locator('label[for=fp]').count()) === 1 && (await a.locator('.chk input').count()) === 2 && /nicknames/.test(await text(a, '.sheetcard')));
@@ -158,7 +155,9 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
   ok('consent is required (only parent box ticked)', /tick both boxes/.test(await text(a, '#er')) && Object.keys(B.users).length === 0);
   await a.check('#c2'); await a.fill('#fp', 'short'); await a.click('#go');
   ok('short password is refused before any account is made', /8 characters/.test(await text(a, '#er')) && Object.keys(B.users).length === 0);
-  await a.fill('#fp', 'longpassword1'); await a.click('#go'); await a.waitForSelector('.kidchk');
+  await a.fill('#fp', 'longpassword1'); await a.click('#go'); await a.waitForSelector('.pk');
+  ok('after first sign-up the grown-up is asked to make their code', /Make your grown-up code/.test(await text(a, '.sheetcard h2')));
+  await typ(a, '9999'); await a.waitForTimeout(300); await typ(a, '9999'); await a.waitForSelector('.kidchk');
   ok('account made; upload step lists both local kids with Upload buttons', (await a.locator('.kidchk').count()) === 2 && (await a.locator('#up').count()) === 1);
   ok('nothing uploaded before confirm', sub('u1', 'kids').length === 0);
   ok('family doc has consent, kidIds and the grown-up code hash', await (async () => { const f = fam('u1'); return !!f && f.consent.adult === true && f.consent.version === 'test' && typeof f.consent.at === 'number' && Array.isArray(f.kidIds) && !!f.parent && /^[0-9a-f]{64}$/.test(f.parent.hash); })(), fam('u1'));
@@ -312,7 +311,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
     const C = await device(); const c = C.p;
     await c.evaluate(() => { const ps = Array.from({ length: 9 }, (_, i) => ({ id: 'k' + (i + 1), name: 'Kid' + (i + 1), av: { k: 'wizard', t: 0, c: 0 }, age: 6, salt: 's', pinHash: 'h' + i, pinLen: 3, wins: 0, played: 0, created: 1 + i })); localStorage.setItem('playpals.profiles', JSON.stringify(ps)); sessionStorage.setItem('playpals.guest', '1'); }); // no grown-up code, so no gate
     await c.reload(); await c.waitForSelector('#fam'); await c.click('#fam'); await c.waitForSelector('#mk'); await c.click('#mk');
-    await c.fill('#fe', 'big@example.com'); await c.fill('#fp', 'longpassword1'); await c.check('#c1'); await c.check('#c2'); await c.click('#go'); await c.waitForSelector('.kidchk');
+    await c.fill('#fe', 'big@example.com'); await c.fill('#fp', 'longpassword1'); await c.check('#c1'); await c.check('#c2'); await c.click('#go'); await c.waitForSelector('.pk, .kidchk'); if (await c.locator('.pk').count()) { await typ(c, '9999'); await c.waitForTimeout(300); await typ(c, '9999'); await c.waitForSelector('.kidchk'); }
     ok('9 local kids: the 9th box is disabled as "family is full"', (await c.locator('.kidchk input:checked').count()) === 8 && (await c.locator('.kidchk input:disabled').count()) === 1);
     await c.click('#up'); await c.waitForSelector('.klist');
     ok('cloud holds exactly 8 kids', await until(() => sub('u2', 'kids').length === 8 && fam('u2').kidIds.length === 8, 6000), sub('u2', 'kids').length);

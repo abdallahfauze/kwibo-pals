@@ -145,12 +145,7 @@ export function createProfile({ done, onClose } = {}) {
     c.querySelector('#sv').addEventListener('click', () => { const a = norm(c.querySelector('#qa').value); if (!a) { c.querySelector('.err').textContent = 'Type an answer, or skip.'; return; } draft.q = c.querySelector('#q').value; draft.a = a; stepParent(); });
     c.querySelector('#sk').addEventListener('click', () => { draft.q = null; stepParent(); });
   };
-  const stepParent = () => {
-    if (parent) return finish();
-    const c = sh.set('<h2>Grown-up code</h2><p class="hint">Ask a grown-up to make a 4 number code. It can reset anyone\'s PIN on this device. Grown-up: please remember it.</p><div id="gp"></div>');
-    const mk = (pass) => { const p = pad(c.querySelector('#gp'), { len: 4, label: pass ? 'Type the code again' : 'Grown-up: choose a 4 number code', onDone: async (code) => { if (!pass) return mk(code); if (code !== pass) { p.error('Codes did not match'); setTimeout(() => mk(null), 900); return; } const salt = newSalt(); parent = { salt, hash: await sha(`${salt}:parent:${code}`), u: Date.now() }; store.set('parent', parent); finish(); } }); sh.onKey((e) => p.key(e)); };
-    mk(null);
-  };
+  const stepParent = () => finish(); // the grown-up code is made when a grown-up signs in to Family sync (family.js)
   const finish = async () => {
     const salt = newSalt(), pinHash = await hashPin(salt, draft.pin), p = { id: rid(), name: draft.name, av: draft.av, age: draft.age, salt, pinHash, pinLen: draft.pin.length, wins: 0, played: 0, created: Date.now() };
     if (draft.q) { p.q = draft.q; p.aHash = await sha(`${salt}:ans:${draft.a}`); }

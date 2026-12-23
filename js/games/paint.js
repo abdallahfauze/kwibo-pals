@@ -2,6 +2,10 @@ import { picturesFor, COLORS, NUM, PIC_CATEGORIES } from './pictures.js';
 import { listPics, addPic, prepare, preparePdf, isPdf, editRaster } from './mypics.js';
 import { store, levelForAge, LEVELS, LEVEL_NAMES, esc, shuffle } from '../ui.js';
 import { swatches, svgToPng } from './artui.js';
+import { paintEditor } from './brush.js';
+
+// Outlines only (no fills) as an image, so the kid's paint shows through underneath.
+const linesUrl = (p) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="800" height="800"><g fill="none" stroke="#222" stroke-width="2.2" stroke-linejoin="round">${p.regions.map((r) => `<${r.t} ${r.a}/>`).join('')}</g><g>${p.decor || ''}</g></svg>`);
 const svgOf = (p, labels) => `<svg viewBox="0 0 200 200" role="img" aria-label="${p.name} to colour">${p.regions.map((r, i) => `<${r.t} ${r.a} class="rg" data-i="${i}" data-n="${r.n}" fill="#ffffff"/>`).join('')}<g class="decor" pointer-events="none">${p.decor || ''}</g>${labels ? '<g class="labs"></g>' : ''}</svg>`;
 function make(mode) {
   const num = mode === 'num';
@@ -64,6 +68,7 @@ function make(mode) {
         root.querySelectorAll('.pic').forEach((b) => b.addEventListener('click', () => { ctx.sfx('pop'); editor(shown.find((p) => p.id === b.dataset.id)); }));
       }
       function editor(pic) {
+        if (!num) return paintEditor(root, ctx, { lines: linesUrl(pic), w: 800, h: 800, name: pic.name, file: 'kwibo-' + pic.id, back: () => chooser(false), backLabel: 'Other pictures' });
         const used = [...new Set(pic.regions.map((r) => r.n))].sort((x, y) => x - y);
         const list = num ? used.map((k) => [NUM[k - 1][0], NUM[k - 1][1], k]) : COLORS; let sel = 0; const undo = [];
         root.innerHTML = `<div class="art"><div class="paper">${svgOf(pic, num)}</div>${swatches(list, num)}<div class="row"><button class="pill" id="un">Undo</button><button class="pill" id="rs">Start over</button><button class="pill" id="sv">Save picture</button><button class="pill" id="ot">Other pictures</button></div></div>`;

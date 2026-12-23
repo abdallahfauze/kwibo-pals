@@ -494,3 +494,11 @@ select.field.age{flex:none;width:112px;font-weight:800}
 /* picture chooser */
 .chips2{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .pill.sm{min-height:36px;padding:6px 14px;font-size:14px;white-space:nowrap;flex:none}
+.paper .lines{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.tools{flex-wrap:wrap}.tool span{font-size:1.1em}
+.mycol{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.mycol input{width:34px;height:34px;padding:0;border:3px solid rgba(0,0,0,.25);border-radius:50%;background:none;cursor:pointer}
+.art.big{gap:8px}.artbar{gap:10px}.artbar .dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid rgba(0,0,0,.3);margin-left:6px;vertical-align:-3px}
+.toolpop{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}.toolpop[hidden]{display:none}
+.tpback{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.tpcard{position:relative;width:min(100%,560px);max-height:80dvh;overflow:auto;background:var(--card,#fff);color:var(--ink);border:var(--bw) solid var(--ink);border-bottom:0;border-radius:var(--r2) var(--r2) 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:12px;justify-items:center;box-shadow:var(--sh2)}
+@media (max-width:699px){.art.big .paper{margin-inline:-10px;max-width:none}}

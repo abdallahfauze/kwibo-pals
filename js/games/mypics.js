@@ -1,4 +1,5 @@
 // "My pictures": colouring pages the family adds on their own device (kept in this browser only, never uploaded).
+import { paintEditor } from './brush.js';
 import { COLORS, swatches, download } from './artui.js';
 const DB = 'playpals-mypics', ST = 'pics';
 const open = () => new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no indexedDB')); const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -70,23 +71,5 @@ export async function preparePdf(file, onPage, max = 80) {
 export async function editRaster(root, ctx, rec, back) {
   const url = URL.createObjectURL(rec.blob);
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-  const W = img.naturalWidth, H = img.naturalHeight;
-  root.innerHTML = `<div class="art"><div class="paper" style="aspect-ratio:${W}/${H};width:min(100%,640px,calc((100dvh - 360px) * ${W / H}))"><canvas id="rc" width="${W}" height="${H}" aria-label="${rec.name}"></canvas></div>${swatches(COLORS, false)}
-    <div class="row"><button class="pill" id="un">Undo</button><button class="pill" id="rs">Start over</button><button class="pill" id="sv">Save picture</button><button class="pill" id="ot">My pictures</button><button class="pill" id="rm">Remove this picture</button></div></div>`;
-  const c = root.querySelector('#rc'), g = c.getContext('2d'); g.drawImage(img, 0, 0); URL.revokeObjectURL(url);
-  const snaps = []; let color = COLORS[0][1], sure = false;
-  const sw = [...root.querySelectorAll('.sw')]; const pick = (i) => { color = sw[i].dataset.hex; sw.forEach((s, k) => s.setAttribute('aria-pressed', String(k === i))); };
-  sw.forEach((b, i) => b.addEventListener('click', () => { pick(i); ctx.sfx('tap'); })); pick(0);
-  c.addEventListener('pointerdown', (e) => {
-    const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) * W / r.width), y = Math.floor((e.clientY - r.top) * H / r.height);
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
-    const before = g.getImageData(0, 0, W, H);
-    if (floodFill(c, x, y, hexRgb(color))) { snaps.push(before); if (snaps.length > 12) snaps.shift(); ctx.sfx('pop'); } else ctx.sfx('bad');
-  });
-  root.querySelector('#un').addEventListener('click', () => { const s = snaps.pop(); if (s) g.putImageData(s, 0, 0); ctx.sfx('tap'); });
-  root.querySelector('#rs').addEventListener('click', () => { snaps.length = 0; const u = URL.createObjectURL(rec.blob), i2 = new Image(); i2.onload = () => { g.drawImage(i2, 0, 0); URL.revokeObjectURL(u); }; i2.src = u; ctx.sfx('pop'); });
-  root.querySelector('#sv').addEventListener('click', () => { download(c, 'my-colouring.png'); ctx.setStatus('Saved to your downloads!'); ctx.sfx('good'); });
-  root.querySelector('#ot').addEventListener('click', () => { ctx.sfx('tap'); back(); });
-  const rm = root.querySelector('#rm'); rm.addEventListener('click', async () => { if (!sure) { sure = true; rm.textContent = 'Tap again to remove'; return; } await delPic(rec.id); ctx.sfx('pop'); back(); });
-  ctx.setStatus('Pick a colour, then tap inside a shape'); ctx.mood('happy');
+  paintEditor(root, ctx, { lines: url, w: img.naturalWidth, h: img.naturalHeight, name: rec.name, file: 'my-colouring', back, backLabel: 'My pictures', onRemove: () => delPic(rec.id) });
 }

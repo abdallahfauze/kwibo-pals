@@ -87,7 +87,7 @@ function createForm(msg = '') {
     if (!emailOk(email)) { er.textContent = 'Please type a real email address.'; return; }
     if (pw.length < 8) { er.textContent = 'Please use a password with at least 8 characters.'; return; }
     if (!adult || !privacy) { er.textContent = 'Please tick both boxes. This account is for a parent or guardian.'; return; }
-    busy(ev.currentTarget, async () => { try { await Sync.createFamily(email, pw, { adult, privacy }); sfx('win'); uploadStep(true); } catch (e) { er.textContent = Cloud.friendlyError(e); sfx('bad'); } });
+    busy(ev.currentTarget, async () => { try { await Sync.createFamily(email, pw, { adult, privacy }); sfx('win'); parentStep(() => uploadStep(true)); } catch (e) { er.textContent = Cloud.friendlyError(e); sfx('bad'); } });
   });
 }
 
@@ -106,8 +106,23 @@ function signInForm(msg = '', ok = '') {
   c.querySelector('#go').addEventListener('click', (ev) => {
     const email = c.querySelector('#fe').value.trim(), pw = c.querySelector('#fp').value, er = c.querySelector('#er');
     if (!emailOk(email) || !pw) { er.textContent = 'Type your email and password.'; return; }
-    busy(ev.currentTarget, async () => { try { const r = await Sync.signIn(email, pw); sfx('win'); if (r.needsConsent) consentOnly(); else uploadStep(false); } catch (e) { er.textContent = Cloud.friendlyError(e); sfx('bad'); } });
+    busy(ev.currentTarget, async () => { try { const r = await Sync.signIn(email, pw); sfx('win'); if (r.needsConsent) consentOnly(); else parentStep(() => uploadStep(false)); } catch (e) { er.textContent = Cloud.friendlyError(e); sfx('bad'); } });
   });
+}
+
+/* first sign-in on a device with no grown-up code yet: make one now (kids are never asked) */
+function parentStep(next) {
+  if (PF.hasParent()) return next();
+  const c = set('<h2>Make your grown-up code</h2><p class="hint">Choose a 4 number code. It keeps Family sync and PIN resets for grown-ups only. Please remember it.</p><div id="gp"></div>');
+  const mk = (first) => {
+    const p = PF.pad(c.querySelector('#gp'), { len: 4, label: first ? 'Type the code again' : 'Grown-up: choose a 4 number code', onDone: async (code) => {
+      if (!first) return mk(code);
+      if (code !== first) { p.error('Codes did not match'); setTimeout(() => mk(null), 900); return; }
+      PF.setParent(await PF.makeParent(code)); try { await Sync.syncNow({ pull: false }); } catch (e) { /* retried later by sync */ } sfx('win'); next();
+    } });
+    sh.onKey((e) => p.key(e));
+  };
+  mk(null);
 }
 
 function consentOnly() {
@@ -118,7 +133,7 @@ function consentOnly() {
   c.querySelector('#go').addEventListener('click', (ev) => {
     const adult = c.querySelector('#c1').checked, privacy = c.querySelector('#c2').checked, er = c.querySelector('#er');
     if (!adult || !privacy) { er.textContent = 'Please tick both boxes.'; return; }
-    busy(ev.currentTarget, async () => { try { await Sync.finishSetup({ adult, privacy }); uploadStep(true); } catch (e) { er.textContent = Cloud.friendlyError(e); } });
+    busy(ev.currentTarget, async () => { try { await Sync.finishSetup({ adult, privacy }); parentStep(() => uploadStep(true)); } catch (e) { er.textContent = Cloud.friendlyError(e); } });
   });
 }
 
