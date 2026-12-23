@@ -9,6 +9,18 @@ const base = () => CFG.url.replace(/\/$/, '');
 const hdr = (tok) => ({ apikey: CFG.anonKey, Authorization: 'Bearer ' + (tok || CFG.anonKey) });
 const save = (j) => store.set(KEY, { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
 
+export async function signUp(email, password) {
+  const r = await fetch(`${base()}/auth/v1/signup`, { method: 'POST', headers: { ...hdr(), 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(/registered|exists/i.test(j.msg || j.message || '') ? 'That email already has an account. Try Sign in.' : (/password/i.test(j.msg || '') ? 'Use a password with at least 8 characters.' : 'Could not make the account. Check the email and try again.'));
+  if (j.access_token) { save(j); return 'in'; }
+  return 'confirm';
+}
+export async function forgot(email) {
+  const r = await fetch(`${base()}/auth/v1/recover`, { method: 'POST', headers: { ...hdr(), 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+  if (!r.ok) throw new Error('Could not send the email. Check the address and try again.');
+}
+export const refresh = () => { cache = null; };
 export const signedIn = () => !!store.get(KEY, null);
 export function signOut() { store.set(KEY, null); cache = null; }
 export async function signIn(email, password) {

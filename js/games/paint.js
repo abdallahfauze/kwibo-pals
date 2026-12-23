@@ -57,21 +57,26 @@ function make(mode) {
       const L = { grp: 'All', topic: 'All', age: true, diff: 'All', shown: [], seen: new Set() };
       const DIFFS = [['All', 'All'], ['easy', 'Easy'], ['medium', 'Medium'], ['advanced', 'Advanced']];
       ctx.cleanup(() => Lib.freeUrls());
-      function libSignIn(msg = '') {
+      function libSignIn(msg = '', ok = '') {
         ctx.setStatus('Grown-up: sign in to open the library'); ctx.mood('happy');
         root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types"><button class="pill sm" aria-pressed="true">Library</button><button class="pill sm" data-cat="My pictures" aria-pressed="false">My pictures</button></div>
-          <div class="card" style="width:100%;display:grid;gap:10px"><b>Open the colouring library</b><p class="hint" style="margin:0">A grown-up signs in once on this device with the family library login.</p>
+          <div class="card" style="width:100%;display:grid;gap:10px"><b>Open the colouring library</b><p class="hint" style="margin:0">For grown-ups. Use your own email. If you are new, tap Create account, then confirm the email we send you. The library opens once your email is approved.</p>
           <label class="lbl" for="le">Email</label><input class="field" id="le" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
-          <label class="lbl" for="lp">Password</label><input class="field" id="lp" type="password" autocomplete="current-password"><p class="err" id="ler" role="alert">${esc(msg)}</p>
-          <button class="btn big" id="lg">Sign in</button></div></div>`;
+          <label class="lbl" for="lp">Password</label><input class="field" id="lp" type="password" autocomplete="current-password"><p class="err" id="ler" role="alert">${esc(msg)}</p><p class="okmsg" role="status">${esc(ok)}</p>
+          <button class="btn big" id="lg">Sign in</button><button class="btn ghost big" id="lc">Create account</button><button class="btn ghost big" id="lf">Forgot my password</button></div></div>`;
         root.querySelector('[data-cat]').addEventListener('click', () => { cat = 'My pictures'; chooser(); });
-        const go = async (ev) => { const b = root.querySelector('#lg'); b.disabled = true; b.textContent = 'Signing in…'; try { await Lib.signIn(root.querySelector('#le').value.trim(), root.querySelector('#lp').value); ctx.sfx('win'); libChooser(); } catch (e) { libSignIn(e.message); ctx.sfx('bad'); } };
+        const val = () => [root.querySelector('#le').value.trim(), root.querySelector('#lp').value];
+        const run = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { ctx.sfx('bad'); libSignIn(e.message); } };
+        const go = (ev) => run(root.querySelector('#lg'), async () => { const [e, pw] = val(); await Lib.signIn(e, pw); ctx.sfx('win'); libChooser(); });
         root.querySelector('#lg').addEventListener('click', go); root.querySelector('#lp').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+        root.querySelector('#lc').addEventListener('click', () => run(root.querySelector('#lc'), async () => { const [e, pw] = val(); if (!e || pw.length < 8) throw new Error('Type your email and a password with at least 8 characters.'); const r = await Lib.signUp(e, pw); ctx.sfx('win'); if (r === 'in') libChooser(); else libSignIn('', 'Almost there! We sent an email to ' + e + '. Tap the link in it, then come back and sign in.'); }));
+        root.querySelector('#lf').addEventListener('click', () => run(root.querySelector('#lf'), async () => { const [e] = val(); if (!e) throw new Error('Type your email above first.'); await Lib.forgot(e); libSignIn('', 'If that email has an account, a link to choose a new password is on its way.'); }));
       }
       async function libChooser(reshuffle = true) {
         if (!Lib.signedIn()) return libSignIn();
         ctx.setStatus('Opening the library…'); ctx.mood('happy');
         let rows; try { rows = await Lib.catalog(); } catch (e) { return e.message === 'signed-out' ? libSignIn('Please sign in again.') : (root.innerHTML = `<div class="pz"><p class="hint">${esc(e.message)}</p><button class="btn big" id="rt">Try again</button></div>`, root.querySelector('#rt').addEventListener('click', () => libChooser())); }
+        if (!rows.length) { ctx.setStatus('Waiting for approval'); root.innerHTML = `<div class="pz"><div class="card" style="width:100%;display:grid;gap:10px;text-align:center"><b>Your email is not approved yet</b><p class="hint" style="margin:0">Ask the library owner to approve your email address, then try again.</p><button class="btn big" id="rt">Try again</button><button class="btn ghost big" id="lso">Use a different account</button><button class="pill" data-cat="My pictures">My pictures</button></div></div>`; root.querySelector('#rt').addEventListener('click', () => { Lib.refresh(); libChooser(); }); root.querySelector('#lso').addEventListener('click', () => { Lib.signOut(); libSignIn(); }); root.querySelector('[data-cat]').addEventListener('click', () => { cat = 'My pictures'; chooser(); }); return; }
         const groups = [...new Set(rows.map((r) => r.grp))], topics = [...new Set(rows.filter((r) => L.grp === 'All' || r.grp === L.grp).map((r) => r.topic))];
         const pool = rows.filter((r) => (L.grp === 'All' || r.grp === L.grp) && (L.topic === 'All' || r.topic === L.topic) && (!L.age || !r.ages || !r.ages.length || r.ages.includes(ctx.age)) && (L.diff === 'All' || r.difficulty === L.diff));
         if (reshuffle) { let fresh = pool.filter((r) => !L.seen.has(r.id)); if (fresh.length < Math.min(PER, pool.length)) { L.seen = new Set(); fresh = pool.slice(); } L.shown = shuffle(fresh).slice(0, PER); L.shown.forEach((r) => L.seen.add(r.id)); }
