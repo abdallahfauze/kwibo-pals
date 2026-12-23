@@ -2,7 +2,7 @@
 // Only when a grown-up links a family account (see sync.js / family.js) are they also copied to the cloud.
 // PINs are stored as salted SHA-256 hashes.
 import { esc, store, mascot, sfx } from './ui.js';
-import { CHARS, TONES, charSvg } from './avatars.js';
+import { CHARS, charSvg } from './avatars.js';
 
 const EMOJI = ['🦊', '🐼', '🐯', '🐸', '🐙', '🦄', '🐢', '🐵', '🦁', '🐰', '🐧', '🐶', '🐱', '🦖', '🚀', '⚽'];
 const BGS = ['#FFB703', '#FB7185', '#38BDF8', '#4ADE80', '#A78BFA', '#F97316', '#2DD4BF', '#F472B6'];
@@ -86,25 +86,17 @@ export function pad(root, { len = 0, label = '', onDone }) {
 }
 
 /* ---------- reusable pieces ---------- */
-const avatarGrid = (sel) => `<div class="avtabs" role="tablist"><button class="pill" data-tab="chars" aria-pressed="${!!sel.k}">Characters</button><button class="pill" data-tab="emoji" aria-pressed="${!sel.k}">Animals</button></div>
-  <div class="avgrid" role="group" aria-label="Pick a picture"></div>
-  <div class="avtones" role="group" aria-label="Skin tone"></div>
+const avatarGrid = (sel) => `<div class="avgrid" role="group" aria-label="Pick a picture"></div>
   <div class="avcols" role="group" aria-label="Pick a colour">${BGS.map((c, i) => `<button class="avcol" data-c="${i}" aria-pressed="${sel.c === i}" aria-label="Colour ${i + 1}" style="background:${c}"></button>`).join('')}</div>`;
 function wireAvatar(card, sel) {
-  const grid = card.querySelector('.avgrid'), tones = card.querySelector('.avtones');
+  const grid = card.querySelector('.avgrid');
   const redraw = () => {
-    const chars = !!sel.k;
-    card.querySelectorAll('.avtabs .pill').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.tab === 'chars') === chars)));
-    grid.innerHTML = chars
-      ? CHARS.map((c) => `<button class="avpick" data-k="${c[0]}" aria-pressed="${sel.k === c[0]}" aria-label="${c[1]}" title="${c[1]}">${avatarHtml({ k: c[0], t: sel.t || 0, c: sel.c })}</button>`).join('')
-      : EMOJI.map((_, i) => `<button class="avpick" data-e="${i}" aria-pressed="${sel.e === i}" aria-label="Picture ${i + 1}">${avatarHtml({ e: i, c: sel.c })}</button>`).join('');
-    tones.innerHTML = chars ? `<span class="lbl">Skin tone</span>${TONES.map((t, i) => `<button class="avtone" data-t="${i}" aria-pressed="${(sel.t || 0) === i}" aria-label="Skin tone ${i + 1}" style="background:${t}"></button>`).join('')}` : '';
+    grid.innerHTML = CHARS.map((c) => `<button class="avpick" data-k="${c[0]}" aria-pressed="${sel.k === c[0]}" aria-label="${c[1]}" title="${c[1]}">${avatarHtml({ k: c[0], t: 0, c: sel.c })}</button>`).join('')
+      + EMOJI.map((_, i) => `<button class="avpick" data-e="${i}" aria-pressed="${!sel.k && sel.e === i}" aria-label="Picture ${i + 1}">${avatarHtml({ e: i, c: sel.c })}</button>`).join('');
     card.querySelectorAll('.avcol').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.c === sel.c)));
     const big = card.querySelector('.avbig'); if (big) big.innerHTML = avatarHtml(sel, 'xl');
-    grid.querySelectorAll('.avpick').forEach((b) => b.addEventListener('click', () => { if (b.dataset.k) { sel.k = b.dataset.k; delete sel.e; } else { sel.e = +b.dataset.e; delete sel.k; } sfx('tap'); redraw(); }));
-    tones.querySelectorAll('.avtone').forEach((b) => b.addEventListener('click', () => { sel.t = +b.dataset.t; sfx('tap'); redraw(); }));
+    grid.querySelectorAll('.avpick').forEach((b) => b.addEventListener('click', () => { if (b.dataset.k) { sel.k = b.dataset.k; sel.t = 0; delete sel.e; } else { sel.e = +b.dataset.e; delete sel.k; delete sel.t; } sfx('tap'); redraw(); }));
   };
-  card.querySelectorAll('.avtabs .pill').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'chars') { if (!sel.k) { sel.k = CHARS[0][0]; delete sel.e; } } else if (sel.k) { delete sel.k; sel.e = 0; } sfx('tap'); redraw(); }));
   card.querySelectorAll('.avcol').forEach((b) => b.addEventListener('click', () => { sel.c = +b.dataset.c; sfx('tap'); redraw(); }));
   redraw();
 }
