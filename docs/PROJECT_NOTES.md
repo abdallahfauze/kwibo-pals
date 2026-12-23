@@ -281,3 +281,10 @@ Owner's request: "persistent data across multiple devices like kids profiles and
 
 - **Firebase project `kwibo-pals`** config is in `js/cloud-config.js`. Checked from outside: Email/Password sign-in is enabled and the key is valid; Firestore exists and refuses anonymous access. A throwaway-account probe showed **`firestore.rules` is not published yet** (the grown-up's own family document could not be written, which is the default locked state). `enabled` is therefore `false` on main for now. **To switch cloud sync on:** publish `firestore.rules` in Firebase console > Firestore Database > Rules, then set `enabled = true` in `js/cloud-config.js` and push. All 98 cloud tests pass with `enabled = true` and the real config.
 - **My pictures** can now take a whole **PDF pack** (every page becomes a picture, rendered on the device with a vendored copy of pdf.js in `vendor/pdfjs/`, Apache-2.0), **paste** (copied picture or link), **drag and drop**, **Add from link** (works only where the other site allows downloads; otherwise the app explains Copy / Save to Photos), plus the existing multi-select.
+
+## 17. Update: cloud sync is ON
+
+- Firestore rules were published by the owner on 23 Dec 2026 and tested live with throwaway accounts (all removed afterwards): own family readable and writable; another family, a missing adult-consent flag, a kid not listed on the family, an out-of-range age and a 9th kid are all refused.
+- A real-Firebase run of the adapter (sign up, create family with consent, save kid, parent code hash, scorecard, reload on a "second device" after sign out and sign in, 8-kid cap, cleanup) passed.
+- `js/cloud-config.js` now has `enabled = true`. To switch cloud off again, set it to `false` and push.
+- Still to do on the owner's side: try creating a family account at https://kwibo.kwillit.com on two real devices; have a lawyer review the children's-privacy wording; replace `support@kwillit.com` in `privacy.html` if it is not the real contact.
