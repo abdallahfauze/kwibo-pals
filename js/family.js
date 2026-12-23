@@ -220,8 +220,8 @@ function manage(note = '') {
     const c = set(`<h2>Family sync</h2><p class="hint">Signed in as <b>${esc(Sync.linkedEmail())}</b></p>
       <div class="famrow">${chipHtml()}</div>${s.msg ? `<p class="hint">${esc(s.msg)}</p>` : ''}${note ? `<p class="okmsg" role="status">${esc(note)}</p>` : ''}
       <p class="lbl">Kids in your family (${fam.length} of ${MAX_KIDS})</p>
-      <div class="klist">${fam.length ? fam.map((p) => avatarRow(p, `<button class="pill" data-rm="${p.id}" aria-label="Remove ${esc(p.name)} from the family">Remove</button>`)).join('') : '<p class="hint">No kids yet. Make a player on the picker screen and it will appear here.</p>'}</div>
-      ${loc.length ? `<p class="lbl">On this device only</p><div class="klist">${loc.map((p) => avatarRow(p)).join('')}</div><button class="pill" id="addloc">Add these to the family</button>` : ''}
+      <div class="klist">${fam.length ? fam.map((p) => avatarRow(p, `<button class="pill" data-rm="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button>`)).join('') : '<p class="hint">No kids yet. Make a player on the picker screen and it will appear here.</p>'}</div>
+      ${loc.length ? `<p class="lbl">On this device only</p><div class="klist">${loc.map((p) => avatarRow(p, `<button class="pill" data-rm="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button>`)).join('')}</div><button class="pill" id="addloc">Add these to the family</button>` : ''}
       <button class="btn big" id="sy">Sync now</button><button class="btn ghost big" id="dl">Download my data</button><button class="btn ghost big" id="so">Sign out this device</button><button class="btn ghost big danger" id="dx">Delete family account and all data</button><button class="btn ghost big" id="cl">Close</button>`, draw);
     c.querySelector('#cl').addEventListener('click', close);
     c.querySelector('#sy').addEventListener('click', (ev) => { note = ''; busy(ev.currentTarget, () => Sync.syncNow({ pull: true })); });
@@ -239,9 +239,21 @@ if (enabled) { window.addEventListener('playpals:profiles-changed', refresh); wi
 
 function removeKid(id, back) {
   const p = PF.getProfiles().find((x) => x.id === id); if (!p) return back();
-  const c = set(`<h2>Remove ${esc(p.name)}?</h2><p class="hint">${esc(p.name)}'s player, scores and best times will be deleted from the family account and from this device. Other devices drop them the next time they sync. This cannot be undone.</p><button class="btn big danger" id="y">Yes, remove ${esc(p.name)}</button><button class="btn ghost big" id="n">No, keep</button>`);
+  const confirmIt = () => {
+    const c = set(`<h2>Delete ${esc(p.name)}?</h2><p class="hint">${esc(p.name)}'s player, scores and best times will be deleted from this device and, if they are in the family account, from the cloud too. Other devices drop them the next time they sync. This cannot be undone.</p><button class="btn big danger" id="y">Yes, delete ${esc(p.name)}</button><button class="btn ghost big" id="n">No, keep ${esc(p.name)}</button>`);
+    c.querySelector('#n').addEventListener('click', back);
+    c.querySelector('#y').addEventListener('click', (ev) => busy(ev.currentTarget, async () => { await Sync.removeKid(id); sfx('pop'); manage(`${p.name} was deleted.`); }));
+  };
+  // the device may be unlocked while kids play, so deleting asks for the grown-up PIN again (the kid's own PIN is not needed)
+  if (!PF.hasParent()) return confirmIt();
+  const c = set(`<h2>Grown-up PIN</h2><p class="hint">Type your PIN to delete ${esc(p.name)}.</p><div id="gp"></div><button class="btn ghost big" id="n">Cancel</button>`);
   c.querySelector('#n').addEventListener('click', back);
-  c.querySelector('#y').addEventListener('click', (ev) => busy(ev.currentTarget, async () => { await Sync.removeKid(id); sfx('pop'); manage(`${p.name} was removed.`); }));
+  const pd = PF.pad(c.querySelector('#gp'), { len: 4, label: 'Grown-up: type your 4 number PIN', onDone: async (code) => {
+    if (Date.now() < lockUntil) return pd.error('Too many tries. Wait a little.');
+    if (await PF.verifyParent(code)) { wrong = 0; confirmIt(); return; }
+    if (++wrong >= 5) { wrong = 0; lockUntil = Date.now() + 30000; pd.error('Too many tries. Wait 30 seconds.'); } else pd.error('That PIN is not right');
+  } });
+  sh.onKey((e) => pd.key(e));
 }
 
 function signOutAsk(back) {

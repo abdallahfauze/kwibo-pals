@@ -258,7 +258,9 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
   /* ===== 6. remove a kid ===== */
   console.log('Remove kid');
   await a.click('#fam'); await a.waitForSelector(`[data-rm="${ids.Omar}"]`);
-  await a.click(`[data-rm="${ids.Omar}"]`); await a.waitForSelector('#y'); ok('removal asks to confirm', /Remove Omar/.test(await text(a, '.sheetcard h2')));
+  await a.click(`[data-rm="${ids.Omar}"]`); await a.waitForSelector('.pk'); ok('delete asks for the grown-up PIN (not the kid PIN)', /Grown-up PIN/.test(await text(a, '.sheetcard h2')));
+  await typ(a, '1111'); await a.waitForTimeout(400); ok('wrong grown-up PIN does not delete', /not right/.test(await text(a, '.err')) && (await a.locator('#y').count()) === 0);
+  await typ(a, '9999'); await a.waitForSelector('#y'); ok('right PIN then asks to confirm', /Delete Omar/.test(await text(a, '.sheetcard h2')));
   await a.click('#y'); await a.waitForSelector('.klist');
   ok('Omar deleted from the cloud, kidIds updated, his scorecard removed', await until(() => !B.docs[`families/u1/kids/${ids.Omar}`] && !fam('u1').kidIds.includes(ids.Omar), 5000));
   ok('orphan scorecard doc removed after next pull', await (async () => { await a.evaluate(() => window.__cloudSync.syncNow()); return until(() => !B.docs[`families/u1/scores/${pairKey}`], 4000); })());
