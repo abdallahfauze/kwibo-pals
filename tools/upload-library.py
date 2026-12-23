@@ -10,7 +10,8 @@ Needs Python 3.9+, no extra packages. Safe to re-run: existing files are overwri
 import argparse, json, os, pathlib, sys, mimetypes, urllib.request, urllib.error, urllib.parse, concurrent.futures as cf
 
 def req(method, url, key, data=None, headers=None):
-    h = {'Authorization': 'Bearer ' + key, 'apikey': key}
+    h = {'apikey': key}
+    if not key.startswith('sb_secret_'): h['Authorization'] = 'Bearer ' + key  # new-style secret keys go in apikey only
     h.update(headers or {})
     r = urllib.request.Request(url, data=data, method=method, headers=h)
     try:
