@@ -58,7 +58,7 @@ function make(mode) {
       const L = { grp: 'All', topic: 'All', age: true, diff: 'All', shown: [], seen: new Set() };
       const DIFFS = [['All', 'All'], ['easy', 'Easy'], ['medium', 'Medium'], ['advanced', 'Advanced']];
       ctx.cleanup(() => Lib.freeUrls());
-      function libSignIn(msg = '') {
+      function libSignIn(msg = '', auto = true) {
         ctx.setStatus('A grown-up needs to sign in'); ctx.mood('happy');
         root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types"><button class="pill sm" aria-pressed="true">Library</button><button class="pill sm" data-cat="My pictures" aria-pressed="false">My pictures</button></div>
           <div class="card" style="width:100%;display:grid;gap:10px;text-align:center"><b>Ask a grown-up</b><p class="hint" style="margin:0">${esc(msg) || 'The colouring library opens when a grown-up signs in to the family account on this device.'}</p>
@@ -66,6 +66,7 @@ function make(mode) {
         root.querySelector('[data-cat]').addEventListener('click', () => { cat = 'My pictures'; chooser(); });
         const back = () => { if (Lib.signedIn()) libChooser(); }; window.addEventListener('playpals:profiles-changed', back, { once: true }); ctx.cleanup(() => window.removeEventListener('playpals:profiles-changed', back));
         root.querySelector('#lfam').addEventListener('click', () => { ctx.sfx('tap'); openFamily(); });
+        if (auto && !L.opened) { L.opened = true; openFamily(); } // go straight to the one family sign-in
       }
       async function libChooser(reshuffle = true) {
         if (!Lib.signedIn()) return libSignIn();

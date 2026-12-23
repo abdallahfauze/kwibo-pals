@@ -19,6 +19,8 @@ const BEST = 'playpals.best.';
 const blank = () => ({ uid: null, email: '', known: [], synced: [], sig: {}, stampSig: {}, parentSig: '', scoreSig: {}, first: false, lastSync: 0 });
 let meta = blank();
 try { const m = JSON.parse(localStorage.getItem(META_KEY)); if (m && m.uid) meta = { ...blank(), ...m }; } catch (e) { /* ignore */ }
+// A link made with the old Firebase backend (uid is not a UUID) cannot work on Supabase: start unlinked, kids stay on this device.
+if (meta.uid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(meta.uid) && !(typeof window !== 'undefined' && window.__cloudAdapter)) meta = blank();
 const saveMeta = () => { try { if (meta.uid) localStorage.setItem(META_KEY, JSON.stringify(meta)); else localStorage.removeItem(META_KEY); } catch (e) { /* ignore */ } };
 
 /* ---------- status ---------- */
