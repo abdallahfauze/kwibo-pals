@@ -35,6 +35,55 @@ export const CHARS = [
   ['elf', 'Forest Elf', true, (s) => `<path d="M14 36L3 28l12-2zM50 36l11-8-12-2z" fill="${s}"/>${std(s)}<path d="M14 28C16 10 40 4 52 18c-6-2-14 0-20 3-6 2-12 4-18 7z" fill="#16A34A"/><path d="M52 18l6-4-2 8z" fill="#FACC15"/>`],
   ['detective', 'Super Sleuth', true, (s) => `${std(s)}<path d="M15 28c0-12 8-16 17-16s17 4 17 16z" fill="#9A7B4F"/><path d="M32 12c-4 0-6-4-4-6 4 2 8 2 8 0-2 4 0 6-4 6z" fill="#7C5E36"/><rect x="13" y="26" width="38" height="4.500" rx="2" fill="#6B5230"/><circle cx="48" cy="46" r="7" fill="none" stroke="#6B7280" stroke-width="3"/><path d="M53 51l6 6" stroke="#6B7280" stroke-width="3.500" stroke-linecap="round"/><circle cx="48" cy="46" r="5" fill="#BAE6FD" opacity=".5"/>`],
 ];
+
+// ---- original superheroes (no licensed characters): male and female, many colour schemes ----
+const emb = (kind, c) => ({
+  star: `<path d="M32 53l1.800 3.800 4.200.5-3.100 2.900.8 4.100-3.700-2-3.700 2 .8-4.100-3.100-2.900 4.200-.5z" fill="${c}"/>`,
+  bolt: `<path d="M34 52l-6 8h4l-2 6 7-9h-4z" fill="${c}"/>`,
+  flame: `<path d="M32 52q6 6 3 11-3 3-6 0-3-5 3-11z" fill="${c}"/>`,
+  circle: `<circle cx="32" cy="58" r="5" fill="${c}"/>`,
+  shield: `<path d="M26 53h12v6q0 4-6 7-6-3-6-7z" fill="${c}"/>`,
+  wave: `<path d="M24 58q4-5 8 0t8 0" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  heart: `<path d="M32 64l-6-6q-2-4 2-5 3 0 4 3 1-3 4-3 4 1 2 5z" fill="${c}"/>`,
+}[kind]);
+function superhero(o) {
+  const { skin, suit, cape, hair, hairStyle = 'short', mask, em = 'star', emc = '#FACC15', cowl, goggles, helmet, visor } = o;
+  let back = '', front = '';
+  back += `<path d="M4 64Q6 42 32 40Q58 42 60 64Z" fill="${cape}"/>`;
+  if (hairStyle === 'long') back += `<path d="M12 42c0-18 8-28 20-28s20 10 20 28v16H12z" fill="${hair}"/>`;
+  if (hairStyle === 'pony') back += `<ellipse cx="50" cy="34" rx="6" ry="12" fill="${hair}" transform="rotate(-18 50 34)"/>`;
+  if (hairStyle === 'pigtails') back += `<circle cx="13" cy="38" r="7" fill="${hair}"/><circle cx="51" cy="38" r="7" fill="${hair}"/>`;
+  let body = `<path d="M10 64Q12 50 32 50Q52 50 54 64Z" fill="${suit}"/>` + emb(em, emc);
+  let head = `<circle cx="32" cy="35" r="17" fill="${skin}"/>`;
+  if (helmet) head = `<circle cx="32" cy="35" r="19" fill="${helmet}"/><path d="M17 36q0-9 15-9t15 9v6q-15 7-30 0z" fill="${visor || '#1E293B'}"/><ellipse cx="25" cy="36" rx="4.500" ry="2.600" fill="#7DD3FC"/><ellipse cx="39" cy="36" rx="4.500" ry="2.600" fill="#7DD3FC"/><path d="M32 16v10" stroke="${emc}" stroke-width="3" stroke-linecap="round"/>`;
+  else {
+    if (cowl) head = `<circle cx="32" cy="35" r="19" fill="${cowl}"/><ellipse cx="32" cy="40" rx="13" ry="11" fill="${skin}"/>`;
+    const eyes = mask ? `<path d="M16 31Q32 24 48 31V39Q32 43 16 39Z" fill="${mask}"/><ellipse cx="25" cy="35" rx="4.200" ry="2.800" fill="#fff"/><ellipse cx="39" cy="35" rx="4.200" ry="2.800" fill="#fff"/>` : goggles ? `<rect x="14" y="29" width="36" height="12" rx="6" fill="#374151"/><circle cx="24" cy="35" r="4.800" fill="${goggles}"/><circle cx="40" cy="35" r="4.800" fill="${goggles}"/>` : `<circle cx="25.500" cy="35" r="2.600" fill="${INK}"/><circle cx="38.500" cy="35" r="2.600" fill="${INK}"/>`;
+    head += eyes + `<path d="M27 44q5 4.500 10 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    if (!cowl) {
+      if (hairStyle === 'short') head += `<path d="M15 32c0-12 8-17 17-17s17 5 17 17c-4-6-10-9-17-9s-13 3-17 9z" fill="${hair}"/>`;
+      if (hairStyle === 'spiky') head += `<path d="M15 32L17 18 23 24 26 11 32 21 38 11 41 24 47 18 49 32c-4-5-10-8-17-8s-13 3-17 8z" fill="${hair}"/>`;
+      if (hairStyle === 'long' || hairStyle === 'pony' || hairStyle === 'pigtails') head += `<path d="M15 33c0-12 8-18 17-18s17 6 17 18c-4-7-10-10-17-10s-13 3-17 10z" fill="${hair}"/>`;
+    } else head += `<path d="M25 24l7-5 7 5" stroke="${emc}" stroke-width="2.400" fill="none" stroke-linecap="round"/>`;
+  }
+  return back + body + head + (o.extra || '');
+}
+const HEROES = [
+  ['hero-sky', 'Sky Guardian', true, (s) => superhero({ skin: s, suit: '#2563EB', cape: '#DC2626', hair: '#241B36', mask: '#1E3A8A', em: 'star' })],
+  ['hero-stargirl', 'Star Girl', true, (s) => superhero({ skin: s, suit: '#EC4899', cape: '#7C3AED', hair: '#FACC15', hairStyle: 'pony', mask: '#BE185D', em: 'star', emc: '#fff' })],
+  ['hero-lightning', 'Lightning Kid', true, (s) => superhero({ skin: s, suit: '#FACC15', cape: '#B45309', hair: '#7C2D12', hairStyle: 'spiky', goggles: '#38BDF8', em: 'bolt', emc: '#DC2626' })],
+  ['hero-thunder', 'Thunder Girl', true, (s) => superhero({ skin: s, suit: '#7C3AED', cape: '#312E81', hair: '#FDE68A', hairStyle: 'long', mask: '#4C1D95', em: 'bolt', emc: '#FDE047' })],
+  ['hero-flame', 'Flame Hero', true, (s) => superhero({ skin: s, suit: '#DC2626', cape: '#7F1D1D', cowl: '#B91C1C', em: 'flame', emc: '#FB923C', mask: null })],
+  ['hero-flamegirl', 'Flame Girl', true, (s) => superhero({ skin: s, suit: '#F97316', cape: '#C2410C', hair: '#7F1D1D', hairStyle: 'pigtails', mask: '#9A3412', em: 'flame', emc: '#FEF08A' })],
+  ['hero-owl', 'Shadow Owl', true, (s) => superhero({ skin: s, suit: '#4C1D95', cape: '#1E1B4B', cowl: '#312E81', em: 'circle', emc: '#FDE047', extra: '<circle cx="22" cy="17" r="4" fill="#312E81"/><circle cx="42" cy="17" r="4" fill="#312E81"/>' })],
+  ['hero-nightstar', 'Night Star', true, (s) => superhero({ skin: s, suit: '#1E3A8A', cape: '#0F172A', hair: '#E5E7EB', hairStyle: 'long', mask: '#0F172A', em: 'star', emc: '#E5E7EB' })],
+  ['hero-steel', 'Steel Guardian', false, () => superhero({ suit: '#B91C1C', cape: '#1F2937', helmet: '#E5E7EB', visor: '#1E293B', em: 'circle', emc: '#FACC15' })],
+  ['hero-shield', 'Shield Defender', true, (s) => superhero({ skin: s, suit: '#15803D', cape: '#166534', hair: '#7C2D12', mask: '#14532D', em: 'shield', emc: '#FACC15' })],
+  ['hero-wave', 'Wave Rider', true, (s) => superhero({ skin: s, suit: '#0D9488', cape: '#0F766E', hair: '#0F172A', hairStyle: 'spiky', mask: '#115E59', em: 'wave', emc: '#CFFAFE' })],
+  ['hero-wind', 'Wind Girl', true, (s) => superhero({ skin: s, suit: '#38BDF8', cape: '#E0F2FE', hair: '#7C2D12', hairStyle: 'long', goggles: '#FDE047', em: 'heart', emc: '#fff' })],
+];
+CHARS.push(...HEROES);
+
 export const charKeys = CHARS.map((c) => c[0]);
 export function charSvg(key, tone = 0) {
   const c = CHARS.find((x) => x[0] === key) || CHARS[0];
