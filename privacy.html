@@ -11,7 +11,7 @@
 <h2>2. With a family account (optional, for grown-ups)</h2>
 <p>A parent or guardian can make a family account so the kids' players work on other phones and tablets. Only a parent or guardian may do this, and the app asks you to confirm that. If you do, this is what we keep, in a database run by Google Firebase (Google Cloud):</p>
 <ul>
-<li>the grown-up's <strong>email address</strong> and a password (the password is handled by Firebase Authentication; we never see it);</li>
+<li>the grown-up's <strong>email address</strong> and a password (the password is handled by our sign-in provider, Supabase Authentication; we never see it);</li>
 <li>for each child: a <strong>nickname</strong>, a cartoon picture choice, an <strong>age</strong>, a scrambled copy of their PIN, win and game counts, best puzzle times, and an optional scrambled secret-question answer;</li>
 <li>scorecards between players, and a scrambled copy of the grown-up code;</li>
 <li>the time you agreed to this page.</li>
@@ -19,7 +19,7 @@
 <p><strong>Please use nicknames, not full names, and never a school or address.</strong> We do not ask for photos, locations, phone numbers or real names.</p>
 <p><strong>Why:</strong> only to let your family's players, pictures and scores follow your children between your own devices, and to let you sign in again.</p>
 <p><strong>Who can see it:</strong> only the signed-in grown-up's account can read this family's data (enforced by database security rules). We do not use it for advertising, analytics, profiling or research, and we do not sell, rent or share it. Google acts as our hosting provider and processes the data on our behalf under its own terms.</p>
-<p>No third-party scripts are loaded while a child plays. The Firebase code is only loaded for a device that a grown-up has signed in on.</p>
+<p>No third-party scripts are loaded while a child plays. The colouring pictures and family data are only requested from our private Supabase database for a device that a grown-up has signed in on.</p>
 
 <h2>Delete everything, any time</h2>
 <p>In the app, go to <strong>Family sync</strong> (it asks for the grown-up code), choose <strong>Download my data</strong> if you want a copy, then <strong>Delete family account and all data</strong>. This permanently deletes the family's kids, scores, consent record and the sign-in itself. You can also remove one child, or sign a single device out. Players saved only on a device can be removed from that browser's site data. You can also email us (below) and we will help.</p>

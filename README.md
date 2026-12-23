@@ -21,11 +21,11 @@ By default everything is stored in this browser's `localStorage` (`playpals.*`) 
 
 ## Family sync (optional, off by default)
 
-A grown-up can make a family account (email + password, Firebase Auth + Firestore) so the kids' players, pictures, ages, PIN locks, scorecards and best puzzle times follow them to other phones and iPads. It is **switched off** until `enabled` is set to `true` in `js/cloud-config.js`; while off, the app shows no cloud UI and loads no Firebase code. When on, the app still plays from `localStorage` and syncs in the background (offline-safe, last write wins per document). Firebase's SDK (v10.7.1 from gstatic.com) loads only on a device where a grown-up has signed in.
+A grown-up can make a family account (email + password, Supabase Auth + Postgres) so the kids' players, pictures, ages, PIN locks, scorecards and best puzzle times follow them to other phones and iPads. It is **switched off** until `enabled` is set to `true` in `js/cloud-config.js`; while off, the app shows no cloud UI and loads no Firebase code. When on, the app still plays from `localStorage` and syncs in the background (offline-safe, last write wins per document). Firebase's SDK (v10.7.1 from gstatic.com) loads only on a device where a grown-up has signed in.
 
-- Setup steps for the owner: [`docs/CLOUD_SETUP.md`](docs/CLOUD_SETUP.md) (includes the Firestore rules test plan and privacy/COPPA notes)
-- Security rules: [`firestore.rules`](firestore.rules)
-- Code: `js/cloud-config.js` (switch + public config), `js/cloud.js` (adapter interface + Firebase implementation), `js/sync.js` (local-first sync engine), `js/family.js` (grown-up screens)
+- Setup steps for the owner: [`docs/CLOUD_SETUP.md`](docs/CLOUD_SETUP.md) (Supabase setup, security-rule notes and privacy/COPPA notes)
+- Database and security rules: [`supabase/setup.sql`](supabase/setup.sql) (colouring library) and [`supabase/cloud.sql`](supabase/cloud.sql) (family sync)
+- Code: `js/cloud-config.js` (switch + public config), `js/cloud.js` (adapter interface + Supabase implementation), `js/supa.js` (sign-in session shared with the colouring library), `js/sync.js` (local-first sync engine), `js/family.js` (grown-up screens)
 - Tests: `node tests/cloud.test.js` (Playwright, fake in-memory cloud shared by two browser contexts; no network)
 - Four looks the player can switch at any time: Candy, Clay, Comic, Neon (saved on the device)
 - Player names, look and sound setting are saved in `localStorage` (keys start with `playpals.`). Nothing leaves the device.
