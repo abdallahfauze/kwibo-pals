@@ -4,7 +4,7 @@ import { store, levelForAge, LEVELS, LEVEL_NAMES, esc, shuffle } from '../ui.js'
 import { swatches, svgToPng } from './artui.js';
 import { paintEditor } from './brush.js';
 import * as Lib from './biglib.js';
-import { open as openFamily } from '../family.js';
+import * as Family from '../family.js';
 
 // Outlines only (no fills) as an image, so the kid's paint shows through underneath.
 const linesUrl = (p) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="800" height="800"><g fill="none" stroke="#222" stroke-width="2.2" stroke-linejoin="round">${p.regions.map((r) => `<${r.t} ${r.a}/>`).join('')}</g><g>${p.decor || ''}</g></svg>`);
@@ -58,15 +58,13 @@ function make(mode) {
       const L = { grp: 'All', topic: 'All', age: true, diff: 'All', shown: [], seen: new Set() };
       const DIFFS = [['All', 'All'], ['easy', 'Easy'], ['medium', 'Medium'], ['advanced', 'Advanced']];
       ctx.cleanup(() => Lib.freeUrls());
-      function libSignIn(msg = '', auto = true) {
-        ctx.setStatus('A grown-up needs to sign in'); ctx.mood('happy');
+      function libSignIn(msg = '') {
+        ctx.setStatus('Library locked'); ctx.mood('happy');
         root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types"><button class="pill sm" aria-pressed="true">Library</button><button class="pill sm" data-cat="My pictures" aria-pressed="false">My pictures</button></div>
-          <div class="card" style="width:100%;display:grid;gap:10px;text-align:center"><b>Ask a grown-up</b><p class="hint" style="margin:0">${esc(msg) || 'The colouring library opens when a grown-up signs in to the family account on this device.'}</p>
-          <button class="btn big" id="lfam">Grown-up sign in</button></div></div>`;
+          <div class="card" style="width:100%;display:grid;gap:10px;text-align:center"><b>${esc(msg) || 'The library needs a fresh sign in'}</b><p class="hint" style="margin:0">A grown-up signs in again from the first screen, and the library opens.</p>
+          <button class="btn big" id="lfam">Go to Sign in</button></div></div>`;
         root.querySelector('[data-cat]').addEventListener('click', () => { cat = 'My pictures'; chooser(); });
-        const back = () => { if (Lib.signedIn()) libChooser(); }; window.addEventListener('playpals:profiles-changed', back, { once: true }); ctx.cleanup(() => window.removeEventListener('playpals:profiles-changed', back));
-        root.querySelector('#lfam').addEventListener('click', () => { ctx.sfx('tap'); openFamily(); });
-        if (auto && !L.opened) { L.opened = true; openFamily(); } // go straight to the one family sign-in
+        root.querySelector('#lfam').addEventListener('click', () => { ctx.sfx('tap'); Family.lock(); location.hash = '#/'; });
       }
       async function libChooser(reshuffle = true) {
         if (!Lib.signedIn()) return libSignIn();

@@ -73,6 +73,7 @@ let cleanups = [];
 function leave() { cleanups.forEach((f) => { try { f(); } catch (e) { /* ignore */ } }); cleanups = []; }
 function route() {
   leave(); window.scrollTo(0, 0);
+  if (!Family.unlocked()) return gateScreen();
   const [, kind, id] = (location.hash || '#/').split('/');
   if (kind === 'cat' && CATS.some((c) => c.id === id)) return catScreen(id);
   if (kind === 'game' && GAMES.some((g) => g.id === id)) return gameScreen(GAMES.find((g) => g.id === id));
@@ -81,6 +82,16 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 const go = (h) => { location.hash = h; };
+
+/* ---------- front door: grown-up Sign up / Sign in (only when cloud is on) ---------- */
+function gateScreen() {
+  app.innerHTML = `<header class="hero">${logoMark()}<div><h1>${APP_NAME}</h1><p>Games and colouring for kids</p></div><div class="tools">${soundBtn()}</div></header>
+  <div class="stack"><button class="btn big" id="gsu">Sign up</button><button class="btn big" id="gsi">Sign in</button></div>
+  <p class="hint" style="text-align:center;margin-top:14px">First time? A grown-up signs up. Already signed up? Sign in with your 4 number PIN.</p>`;
+  document.getElementById('gsu').addEventListener('click', () => { sfx('tap'); Family.signUpFlow(route); });
+  document.getElementById('gsi').addEventListener('click', () => { sfx('tap'); Family.signInFlow(route); });
+  wireTools();
+}
 
 /* ---------- who is playing? (profiles) ---------- */
 function entryScreen() {

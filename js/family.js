@@ -23,15 +23,81 @@ if (enabled) {
   Sync.onStatus((s) => document.querySelectorAll('.syncdot').forEach((el) => { el.dataset.s = s.state; el.title = s.msg || LABEL[s.state] || ''; el.innerHTML = chipInner(s); }));
 }
 /** HTML for the "Family sync" button + status chip. Empty string when cloud is off. */
-export const entryHtml = () => (enabled ? `<div class="famrow"><button class="pill" id="fam">Family sync</button>${chipHtml()}</div>` : '');
+export const entryHtml = () => (enabled ? `<div class="famrow"><button class="pill" id="fam">Family sync</button><button class="pill" id="lockapp">Lock</button>${chipHtml()}</div>` : '');
 export function wire(root = document) {
   const b = root.querySelector('#fam'); if (b) b.addEventListener('click', () => { sfx('tap'); open(); });
+  const lk = root.querySelector('#lockapp'); if (lk) lk.addEventListener('click', () => { sfx('tap'); lock(); location.hash = '#/'; window.dispatchEvent(new HashChangeEvent('hashchange')); });
+}
+
+/* ---------- the front door: Sign up / Sign in, unlocking the whole app ---------- */
+const UKEY = 'kwibo.unlocked';
+export const unlocked = () => { if (!enabled) return true; try { return sessionStorage.getItem(UKEY) === '1'; } catch (e) { return false; } };
+const unlock = () => { try { sessionStorage.setItem(UKEY, '1'); } catch (e) { /* ignore */ } };
+export const lock = () => { try { sessionStorage.removeItem(UKEY); } catch (e) { /* ignore */ } };
+const hasLoginHere = () => { const A = Cloud.getAdapter(); return Sync.isLinked() && PF.hasParent() && (!A.hasSession || A.hasSession()); };
+
+/* two-step 4 number PIN; calls done(code) when both entries match */
+function askPin(title, hint, done, back) {
+  const first = () => {
+    const c = set(`<h2>${esc(title)}</h2><p class="hint">${esc(hint)}</p><div id="gp"></div>${back ? '<button class="btn ghost big" id="bk">Back</button>' : ''}`);
+    if (back) c.querySelector('#bk').addEventListener('click', back);
+    const p = PF.pad(c.querySelector('#gp'), { len: 4, label: 'Choose a 4 number PIN', onDone: (code) => again(code) }); sh.onKey((e) => p.key(e));
+  };
+  const again = (pin1) => {
+    const c = set('<h2>One more time</h2><div id="gp"></div>');
+    const p = PF.pad(c.querySelector('#gp'), { len: 4, label: 'Type the same PIN again', onDone: (code) => { if (code === pin1) done(code); else { p.error('Those did not match. Start again.'); setTimeout(first, 900); } } }); sh.onKey((e) => p.key(e));
+  };
+  first();
+}
+const finishUnlock = (done) => { unlock(); close(); if (done) done(); };
+
+export function signUpFlow(done) {
+  sheetOpen();
+  const form = (msg = '', keep = {}) => {
+    const c = set(`<h2>Sign up</h2><p class="hint">For grown-ups. Make the family account. Kids never see this.</p>
+      <label class="lbl" for="fe">Grown-up email</label><input class="field" id="fe" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(keep.email || '')}">
+      <label class="lbl" for="fp">Password (8 or more characters)</label><input class="field" id="fp" type="password" autocomplete="new-password">
+      <p class="hint">Please use nicknames for kids, not full names. Do not use last names or school names.</p>
+      <label class="chk"><input type="checkbox" id="c1"><span>I am a parent or guardian</span></label>
+      <label class="chk"><input type="checkbox" id="c2"><span>I agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy page</a></span></label>
+      <p class="err" id="er" role="alert">${esc(msg)}</p><button class="btn big" id="go">Next</button><button class="btn ghost big" id="bk">Back</button>`);
+    c.querySelector('#bk').addEventListener('click', close);
+    c.querySelector('#go').addEventListener('click', () => {
+      const email = c.querySelector('#fe').value.trim(), pw = c.querySelector('#fp').value, er = c.querySelector('#er');
+      if (!emailOk(email)) { er.textContent = 'Please type a real email address.'; return; }
+      if (pw.length < 8) { er.textContent = 'Please use a password with at least 8 characters.'; return; }
+      if (!c.querySelector('#c1').checked || !c.querySelector('#c2').checked) { er.textContent = 'Please tick both boxes. This account is for a parent or guardian.'; return; }
+      askPin('Make your PIN', 'A 4 number PIN for grown-ups. You will use it to sign in. Please remember it.', (pin) => create(email, pw, pin), () => form('', { email }));
+    });
+  };
+  const create = async (email, pw, pin) => {
+    const prev = PF.getParent(); PF.setParent(await PF.makeParent(pin));
+    try { await Sync.createFamily(email, pw, { adult: true, privacy: true }); sfx('win'); finishUnlock(done); }
+    catch (e) { PF.setParent(prev); sfx('bad'); form(Cloud.friendlyError(e), { email }); }
+  };
+  form();
+}
+
+export function signInFlow(done) {
+  sheetOpen();
+  const pinScreen = () => {
+    const c = set('<h2>Sign in</h2><div id="gp"></div><button class="btn ghost big" id="em">Sign in with email instead</button><button class="btn ghost big" id="cx">Cancel</button>');
+    c.querySelector('#cx').addEventListener('click', close); c.querySelector('#em').addEventListener('click', () => emailForm());
+    const pd = PF.pad(c.querySelector('#gp'), { len: 4, label: 'Grown-up: type your 4 number PIN', onDone: async (code) => {
+      if (Date.now() < lockUntil) return pd.error('Too many tries. Wait a little.');
+      if (await PF.verifyParent(code)) { wrong = 0; sfx('win'); finishUnlock(done); return; }
+      if (++wrong >= 5) { wrong = 0; lockUntil = Date.now() + 30000; pd.error('Too many tries. Wait 30 seconds.'); } else pd.error('That PIN is not right');
+    } });
+    sh.onKey((e) => pd.key(e));
+  };
+  const emailForm = (msg = '', ok = '') => signInForm(msg, ok, { back: () => (hasLoginHere() ? pinScreen() : close()), after: () => parentStep(() => finishUnlock(done)), consent: () => parentStep(() => finishUnlock(done)) });
+  if (hasLoginHere()) pinScreen(); else emailForm();
 }
 
 /* ---------- grown-up gate ---------- */
 let wrong = 0, lockUntil = 0;
 function gate(next) {
-  if (!PF.hasParent()) return next();
+  if (!PF.hasParent() || unlocked()) return next();
   const sh = PF.sheet();
   const c = sh.set('<h2>Grown-ups only</h2><div id="gp"></div><button class="btn ghost big" id="cx">Cancel</button>');
   c.querySelector('#cx').addEventListener('click', () => sh.close());
@@ -91,13 +157,13 @@ function createForm(msg = '') {
   });
 }
 
-function signInForm(msg = '', ok = '') {
+function signInForm(msg = '', ok = '', opts = {}) {
   const c = set(`<h2>Sign in to my family</h2>
     <label class="lbl" for="fe">Grown-up email</label><input class="field" id="fe" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(Sync.linkedEmail())}">
     <label class="lbl" for="fp">Password</label><input class="field" id="fp" type="password" autocomplete="current-password">
     <p class="err" id="er" role="alert">${esc(msg)}</p><p class="okmsg" id="ok" role="status">${esc(ok)}</p>
     <button class="btn big" id="go">Sign in</button><button class="btn ghost big" id="fg">Forgot my password</button><button class="btn ghost big" id="bk">Back</button>`);
-  c.querySelector('#bk').addEventListener('click', welcome);
+  c.querySelector('#bk').addEventListener('click', opts.back || welcome);
   c.querySelector('#fg').addEventListener('click', (ev) => {
     const email = c.querySelector('#fe').value.trim(), er = c.querySelector('#er'), okm = c.querySelector('#ok');
     okm.textContent = ''; if (!emailOk(email)) { er.textContent = 'Type your email above first.'; return; }
@@ -106,26 +172,19 @@ function signInForm(msg = '', ok = '') {
   c.querySelector('#go').addEventListener('click', (ev) => {
     const email = c.querySelector('#fe').value.trim(), pw = c.querySelector('#fp').value, er = c.querySelector('#er');
     if (!emailOk(email) || !pw) { er.textContent = 'Type your email and password.'; return; }
-    busy(ev.currentTarget, async () => { try { const r = await Sync.signIn(email, pw); sfx('win'); if (r.needsConsent) consentOnly(); else parentStep(() => uploadStep(false)); } catch (e) { er.textContent = Cloud.friendlyError(e); sfx('bad'); } });
+    busy(ev.currentTarget, async () => { try { const r = await Sync.signIn(email, pw); sfx('win'); if (r.needsConsent) consentOnly(opts.consent); else if (opts.after) opts.after(); else parentStep(() => uploadStep(false)); } catch (e) { er.textContent = Cloud.friendlyError(e); sfx('bad'); } });
   });
 }
 
-/* first sign-in on a device with no grown-up code yet: make one now (kids are never asked) */
+/* a signed-in account with no grown-up PIN yet (very old accounts): make one now */
 function parentStep(next) {
   if (PF.hasParent()) return next();
-  const c = set('<h2>Make your grown-up code</h2><p class="hint">Choose a 4 number code. It keeps Family sync and PIN resets for grown-ups only. Please remember it.</p><div id="gp"></div>');
-  const mk = (first) => {
-    const p = PF.pad(c.querySelector('#gp'), { len: 4, label: first ? 'Type the code again' : 'Grown-up: choose a 4 number code', onDone: async (code) => {
-      if (!first) return mk(code);
-      if (code !== first) { p.error('Codes did not match'); setTimeout(() => mk(null), 900); return; }
-      PF.setParent(await PF.makeParent(code)); try { await Sync.syncNow({ pull: false }); } catch (e) { /* retried later by sync */ } sfx('win'); next();
-    } });
-    sh.onKey((e) => p.key(e));
-  };
-  mk(null);
+  askPin('Make your PIN', 'A 4 number PIN for grown-ups. You will use it to sign in. Please remember it.', async (code) => {
+    PF.setParent(await PF.makeParent(code)); try { await Sync.syncNow({ pull: false }); } catch (e) { /* retried later by sync */ } next();
+  });
 }
 
-function consentOnly() {
+function consentOnly(next) {
   const c = set(`<h2>Finish setting up</h2><p class="hint">This account has no family yet. Please confirm to continue.</p>
     <label class="chk"><input type="checkbox" id="c1"><span>I am a parent or guardian</span></label>
     <label class="chk"><input type="checkbox" id="c2"><span>I agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy page</a></span></label>
@@ -133,7 +192,7 @@ function consentOnly() {
   c.querySelector('#go').addEventListener('click', (ev) => {
     const adult = c.querySelector('#c1').checked, privacy = c.querySelector('#c2').checked, er = c.querySelector('#er');
     if (!adult || !privacy) { er.textContent = 'Please tick both boxes.'; return; }
-    busy(ev.currentTarget, async () => { try { await Sync.finishSetup({ adult, privacy }); parentStep(() => uploadStep(true)); } catch (e) { er.textContent = Cloud.friendlyError(e); } });
+    busy(ev.currentTarget, async () => { try { await Sync.finishSetup({ adult, privacy }); if (next) next(); else parentStep(() => uploadStep(true)); } catch (e) { er.textContent = Cloud.friendlyError(e); } });
   });
 }
 

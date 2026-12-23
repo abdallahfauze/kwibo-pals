@@ -14,3 +14,9 @@ kid name 1-12 characters, age 4-12, PIN length 3 or 4; the consent record can ne
 
 Free-plan notes: a project with no use for about a week is paused (data is kept; restore it from the dashboard). Built-in auth emails are rate limited
 (only password-reset emails are sent now). The privacy page (`privacy.html`) describes what is stored; have it reviewed before wider use.
+
+## How a grown-up gets in (front door)
+When cloud is on, the first screen has two buttons. **Sign up** (first time only): grown-up email, password, two consent boxes, then a 4 number PIN
+(stored hashed in the family record). **Sign in**: asks only for the 4 number PIN on a device that already has the family login (5 wrong tries = 30 s wait);
+on a new device, or if the stored login is gone, it asks for email and password once, and the PIN comes down from the cloud. A correct sign-in unlocks the whole app
+(games, Art studio, the colouring library) for that browser session; the **Lock** button on the players screen locks it again. There is no separate sign-in inside Colour a Picture.

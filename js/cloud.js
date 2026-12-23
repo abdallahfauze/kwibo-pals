@@ -4,6 +4,7 @@
 // Nothing here runs unless cloud-config.js has enabled:true.
 //
 // Adapter interface (every method returns a Promise unless noted):
+//   hasSession()                  (optional, sync) true when a login is stored on this device
 //   onAuth(cb)                    cb({uid, email} | null) now and on every change; resolves to an unsubscribe fn
 //   signUp(email, password)       -> {uid, email}
 //   signIn(email, password)       -> {uid, email}
@@ -60,6 +61,7 @@ function supabaseAdapter() {
   const up = { 'Prefer': 'resolution=merge-duplicates,return=minimal' };
   const rows = async (path) => (await S.api(path)).json || [];
   return {
+    hasSession: () => S.hasSession(),
     onAuth(cb) { setTimeout(() => cb(S.currentUser()), 0); return S.onChange(cb); },
     signUp: (email, pw) => S.signUp(email, pw),
     signIn: (email, pw) => S.signIn(email, pw),

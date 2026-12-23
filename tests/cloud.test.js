@@ -96,6 +96,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
     await ctx.route(/fonts\.(googleapis|gstatic)\.com|www\.gstatic\.com/, (r) => { blocked.push(r.request().url()); r.abort(); });
     if (cloud || cfgOnly) await ctx.route('**/js/cloud-config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: cfgOnly ? CFG.replace("apiKey:'test'", "apiKey:''") : CFG }));
     if (!cloud && !cfgOnly) await ctx.route('**/js/cloud-config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "export const enabled = false; export const firebaseConfig = {}; export const CONSENT_VERSION = 'x'; export const MAX_KIDS = 8; export const SDK_VERSION = '10.7.1'; export default { enabled, firebaseConfig, CONSENT_VERSION, MAX_KIDS, SDK_VERSION };" }));
+    if (cloud) await ctx.addInitScript(() => { try { sessionStorage.setItem('kwibo.unlocked', '1'); } catch (e) { /* ignore */ } }); // the front door is tested in gate.test.js
     if (cloud) { await ctx.exposeFunction('__be', (op, a) => be(op, a)); await ctx.addInitScript(fakeAdapterInit); }
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
     await p.goto(base); return { ctx, p };
@@ -156,7 +157,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
   await a.check('#c2'); await a.fill('#fp', 'short'); await a.click('#go');
   ok('short password is refused before any account is made', /8 characters/.test(await text(a, '#er')) && Object.keys(B.users).length === 0);
   await a.fill('#fp', 'longpassword1'); await a.click('#go'); await a.waitForSelector('.pk');
-  ok('after first sign-up the grown-up is asked to make their code', /Make your grown-up code/.test(await text(a, '.sheetcard h2')));
+  ok('after first sign-up the grown-up is asked to make their code', /Make your PIN/.test(await text(a, '.sheetcard h2')));
   await typ(a, '9999'); await a.waitForTimeout(300); await typ(a, '9999'); await a.waitForSelector('.kidchk');
   ok('account made; upload step lists both local kids with Upload buttons', (await a.locator('.kidchk').count()) === 2 && (await a.locator('#up').count()) === 1);
   ok('nothing uploaded before confirm', sub('u1', 'kids').length === 0);
@@ -195,9 +196,9 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
   await typ(b, '123'); await b.waitForSelector('.seatbtn');
   ok('Layla logs in on B with her own PIN', /Layla/.test(await text(b, '.seatbtn')) && /Age 5/.test(await text(b, '.seatbtn')));
   ok('B uses the family grown-up code', await b.evaluate(() => /"hash"/.test(localStorage.getItem('playpals.parent') || '')));
-  await b.click('#fam'); await b.waitForSelector('.pk');
-  ok('B also asks for the grown-up code', /Grown-ups only/.test(await text(b, '.sheetcard h2')));
-  await typ(b, '9999'); await b.waitForSelector('.klist'); await b.click('#cl');
+  await b.click('#fam'); await b.waitForSelector('.klist');
+  ok('already signed in at the front door: Family sync opens without asking for the PIN again', (await b.locator('.pk').count()) === 0);
+  await b.click('#cl');
 
   /* ===== 4. edits travel, scorecards, best times ===== */
   console.log('Edits, scorecards, best times');
@@ -256,7 +257,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
 
   /* ===== 6. remove a kid ===== */
   console.log('Remove kid');
-  await a.click('#fam'); await a.waitForSelector('.pk'); await typ(a, '9999'); await a.waitForSelector(`[data-rm="${ids.Omar}"]`);
+  await a.click('#fam'); await a.waitForSelector(`[data-rm="${ids.Omar}"]`);
   await a.click(`[data-rm="${ids.Omar}"]`); await a.waitForSelector('#y'); ok('removal asks to confirm', /Remove Omar/.test(await text(a, '.sheetcard h2')));
   await a.click('#y'); await a.waitForSelector('.klist');
   ok('Omar deleted from the cloud, kidIds updated, his scorecard removed', await until(() => !B.docs[`families/u1/kids/${ids.Omar}`] && !fam('u1').kidIds.includes(ids.Omar), 5000));
@@ -266,7 +267,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
   await b.evaluate(() => window.__cloudSync.syncNow());
   ok('B drops Omar after pulling (picker/seat updated)', await until(async () => !(await profiles(b)).some((p) => p.id === ids.Omar), 5000));
   ok('B seat 2 no longer holds Omar', (await b.locator('[data-edit="1"]').count()) === 0);
-  await a.click('#fam'); await a.waitForSelector('.pk'); await typ(a, '9999'); await a.waitForSelector('#dl');
+  await a.click('#fam'); await a.waitForSelector('#dl');
 
   /* ===== 7. download data ===== */
   console.log('Download my data');
@@ -276,11 +277,11 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
 
   /* ===== 8. sign out a device ===== */
   console.log('Sign out device');
-  await b.click('#fam'); await b.waitForSelector('.pk'); await typ(b, '9999'); await b.waitForSelector('#so'); await b.click('#so'); await b.waitForSelector('#keep');
+  await b.click('#fam'); await b.waitForSelector('#so'); await b.click('#so'); await b.waitForSelector('#keep');
   await b.click('#keep'); await until(async () => (await b.locator('.overlay').count()) === 0, 4000);
   ok('sign out (keep copy): kids stay locally, link gone, cloud untouched', (await profiles(b)).length === 1 && (await b.evaluate(() => !localStorage.getItem('playpals.cloud') && !localStorage.getItem('fake.session'))) && sub('u1', 'kids').length === 1);
   ok('no chip once signed out', (await b.locator('.syncdot').count()) === 0);
-  await b.click('#fam'); await b.waitForSelector('.pk'); await typ(b, '9999'); await b.waitForSelector('#si'); ok('after sign-out Family sync offers Create / Sign in again', (await b.locator('#mk').count()) === 1);
+  await b.click('#fam'); await b.waitForSelector('#si'); ok('after sign-out Family sync offers Create / Sign in again', (await b.locator('#mk').count()) === 1);
   await b.click('#si'); await b.fill('#fe', 'mum@example.com'); await b.fill('#fp', 'longpassword1'); await b.click('#go'); await b.waitForSelector('.klist');
   ok('signing in again after keeping a copy makes no duplicate kid', (await profiles(b)).length === 1 && (await b.locator('.klist .krow').count()) === 1);
   await b.click('#so'); await b.click('#wipe'); await until(async () => (await b.locator('.overlay').count()) === 0, 4000);
@@ -295,7 +296,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
     const noOverflow = () => a.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('.sheetcard')].every((c) => c.scrollWidth <= c.clientWidth + 1));
     const tag = `${vp.width}x${vp.height}`;
     ok(`${tag}: home with chip has no horizontal overflow`, await noOverflow());
-    await a.click('#fam'); await a.waitForSelector('.pk'); await typ(a, '9999'); await a.waitForSelector('#dl');
+    await a.click('#fam'); await a.waitForSelector('#dl');
     ok(`${tag}: manage sheet fits`, await noOverflow());
     await a.click('#dx'); await a.waitForSelector('#dp'); ok(`${tag}: delete sheet fits`, await noOverflow());
     await a.evaluate(() => document.querySelectorAll('.overlay').forEach((o) => o.remove()));
@@ -322,7 +323,7 @@ const CFG = "export const enabled=true;export const firebaseConfig={apiKey:'test
 
   /* ===== 11. delete family ===== */
   console.log('Delete family');
-  await a.reload(); await a.waitForSelector('#fam'); await a.click('#fam'); await a.waitForSelector('.pk'); await typ(a, '9999'); await a.waitForSelector('#dx'); await a.click('#dx'); await a.waitForSelector('#dp');
+  await a.reload(); await a.waitForSelector('#fam'); await a.click('#fam'); await a.waitForSelector('#dx'); await a.click('#dx'); await a.waitForSelector('#dp');
   await a.click('#y'); ok('password is required to delete', /Type your password/.test(await text(a, '#er')) && !!fam('u1'));
   await a.fill('#dp', 'nope-nope'); await a.click('#y'); ok('wrong password does not delete', await until(async () => /not right/.test(await text(a, '#er')), 3000) && !!fam('u1'));
   await a.fill('#dp', 'longpassword1'); await a.click('#y'); await a.waitForSelector('#ok');
