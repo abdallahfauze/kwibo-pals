@@ -17,6 +17,10 @@ create table if not exists public.pages (
 );
 create index if not exists pages_topic_idx on public.pages (grp, topic);
 
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.pages to service_role;
+grant select on public.pages to authenticated;
+
 alter table public.pages enable row level security;
 drop policy if exists "family can read pages" on public.pages;
 create policy "family can read pages" on public.pages for select to authenticated using (true);

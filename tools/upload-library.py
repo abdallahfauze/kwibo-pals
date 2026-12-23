@@ -25,6 +25,7 @@ def main():
     ap.add_argument('--data', required=True, type=pathlib.Path, help='coloring-app-data folder made by prepare-app-assets.py')
     ap.add_argument('--bucket', default='coloring')
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--catalog-only', action='store_true', help='skip the file uploads (already done) and only write the catalog rows')
     a = ap.parse_args()
     url = os.environ.get('SUPABASE_URL', '').rstrip('/'); key = os.environ.get('SUPABASE_SERVICE_KEY', '')
     if not url or not key: sys.exit('Set SUPABASE_URL and SUPABASE_SERVICE_KEY first.')
@@ -47,7 +48,7 @@ def main():
         return f'{rel}: {st} {body[:200]!r}'
     bad = []; done = 0
     with cf.ThreadPoolExecutor(6) as ex:
-        for r in ex.map(up, files):
+        for r in ([] if a.catalog_only else ex.map(up, files)):
             done += 1
             if r: bad.append(r)
             if done % 100 == 0: print(f'  {done}/{len(files)}')
