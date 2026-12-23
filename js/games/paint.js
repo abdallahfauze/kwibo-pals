@@ -3,6 +3,7 @@ import { listPics, addPic, prepare, preparePdf, isPdf, editRaster } from './mypi
 import { store, levelForAge, LEVELS, LEVEL_NAMES, esc, shuffle } from '../ui.js';
 import { swatches, svgToPng } from './artui.js';
 import { paintEditor } from './brush.js';
+import * as Lib from './biglib.js';
 
 // Outlines only (no fills) as an image, so the kid's paint shows through underneath.
 const linesUrl = (p) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="800" height="800"><g fill="none" stroke="#222" stroke-width="2.2" stroke-linejoin="round">${p.regions.map((r) => `<${r.t} ${r.a}/>`).join('')}</g><g>${p.decor || ''}</g></svg>`);
@@ -28,7 +29,7 @@ function make(mode) {
         let list = [], failed = false;
         try { list = await listPics(); } catch (e) { failed = true; }
         const urls = list.map((r) => URL.createObjectURL(r.blob));
-        root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types">${['All', ...PIC_CATEGORIES, 'My pictures'].map((c) => `<button class="pill sm" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
+        root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types">${(Lib.enabled() ? ['Library', 'My pictures'] : ['All', ...PIC_CATEGORIES, 'My pictures']).map((c) => `<button class="pill sm" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
           <div class="card" style="width:100%;text-align:center;display:grid;gap:10px"><b>Add your own colouring pages</b><p class="hint" style="margin:0">Pick black-and-white line drawings (PNG, JPG or a whole PDF pack of pages) from your phone or iPad, such as printable colouring pages you have saved. They stay on this device only and are never uploaded.</p>
           <label class="btn big" style="cursor:pointer">Add pictures<input id="addf" type="file" accept="image/*,application/pdf,.pdf" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
           <p class="hint" style="margin:0"><b>Quicker from the web:</b> on a picture you find online, press and hold, choose <b>Copy</b> (or <b>Copy image</b>), then press and hold in the box below and choose <b>Paste</b>. You can also paste a picture link, or drag pictures onto this card.</p>
@@ -52,8 +53,56 @@ function make(mode) {
         root.querySelector('#addf').addEventListener('change', (e) => { const files = [...e.target.files]; if (files.length) ingest(files); });
         root.querySelectorAll('.pic').forEach((b) => b.addEventListener('click', () => { const r = list.find((x) => x.id === b.dataset.id); ctx.sfx('pop'); editRaster(root, ctx, r, () => mineChooser()); }));
       }
+      /* ---- the private colouring library (Supabase) ---- */
+      const L = { grp: 'All', topic: 'All', age: true, diff: 'All', shown: [], seen: new Set() };
+      const DIFFS = [['All', 'All'], ['easy', 'Easy'], ['medium', 'Medium'], ['advanced', 'Advanced']];
+      ctx.cleanup(() => Lib.freeUrls());
+      function libSignIn(msg = '') {
+        ctx.setStatus('Grown-up: sign in to open the library'); ctx.mood('happy');
+        root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types"><button class="pill sm" aria-pressed="true">Library</button><button class="pill sm" data-cat="My pictures" aria-pressed="false">My pictures</button></div>
+          <div class="card" style="width:100%;display:grid;gap:10px"><b>Open the colouring library</b><p class="hint" style="margin:0">A grown-up signs in once on this device with the family library login.</p>
+          <label class="lbl" for="le">Email</label><input class="field" id="le" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
+          <label class="lbl" for="lp">Password</label><input class="field" id="lp" type="password" autocomplete="current-password"><p class="err" id="ler" role="alert">${esc(msg)}</p>
+          <button class="btn big" id="lg">Sign in</button></div></div>`;
+        root.querySelector('[data-cat]').addEventListener('click', () => { cat = 'My pictures'; chooser(); });
+        const go = async (ev) => { const b = root.querySelector('#lg'); b.disabled = true; b.textContent = 'Signing in…'; try { await Lib.signIn(root.querySelector('#le').value.trim(), root.querySelector('#lp').value); ctx.sfx('win'); libChooser(); } catch (e) { libSignIn(e.message); ctx.sfx('bad'); } };
+        root.querySelector('#lg').addEventListener('click', go); root.querySelector('#lp').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+      }
+      async function libChooser(reshuffle = true) {
+        if (!Lib.signedIn()) return libSignIn();
+        ctx.setStatus('Opening the library…'); ctx.mood('happy');
+        let rows; try { rows = await Lib.catalog(); } catch (e) { return e.message === 'signed-out' ? libSignIn('Please sign in again.') : (root.innerHTML = `<div class="pz"><p class="hint">${esc(e.message)}</p><button class="btn big" id="rt">Try again</button></div>`, root.querySelector('#rt').addEventListener('click', () => libChooser())); }
+        const groups = [...new Set(rows.map((r) => r.grp))], topics = [...new Set(rows.filter((r) => L.grp === 'All' || r.grp === L.grp).map((r) => r.topic))];
+        const pool = rows.filter((r) => (L.grp === 'All' || r.grp === L.grp) && (L.topic === 'All' || r.topic === L.topic) && (!L.age || !r.ages || !r.ages.length || r.ages.includes(ctx.age)) && (L.diff === 'All' || r.difficulty === L.diff));
+        if (reshuffle) { let fresh = pool.filter((r) => !L.seen.has(r.id)); if (fresh.length < Math.min(PER, pool.length)) { L.seen = new Set(); fresh = pool.slice(); } L.shown = shuffle(fresh).slice(0, PER); L.shown.forEach((r) => L.seen.add(r.id)); }
+        const reset = () => { L.seen = new Set(); libChooser(); };
+        ctx.setStatus('Pick a picture to colour');
+        root.innerHTML = `<div class="pz"><div class="chips2" role="group" aria-label="Picture types">${['All', ...groups].map((g) => `<button class="pill sm" data-g="${esc(g)}" aria-pressed="${g === L.grp}">${esc(g)}</button>`).join('')}<button class="pill sm" data-cat="My pictures" aria-pressed="false">My pictures</button></div>
+          <div class="chips2" role="group" aria-label="Topics">${['All', ...topics].map((t) => `<button class="pill sm" data-t="${esc(t)}" aria-pressed="${t === L.topic}">${esc(t)}</button>`).join('')}</div>
+          <div class="row">${DIFFS.map(([k, n]) => `<button class="pill" data-d="${k}" aria-pressed="${k === L.diff}">${n}</button>`).join('')}<button class="pill" id="lage" aria-pressed="${L.age}">${L.age ? 'Just for age ' + ctx.age : 'All ages'}</button></div>
+          <button class="btn big" id="more">New pictures</button>
+          <div class="pics">${L.shown.map((r) => `<button class="pic" data-id="${esc(r.id)}" aria-label="${esc(r.title)}"><span class="thumb"><img alt="" data-p="${esc(r.thumbnail)}" style="width:100%;height:100%;object-fit:contain"></span><b>${esc(r.title)}</b></button>`).join('') || '<p class="hint">No pictures match. Try All ages or another topic.</p>'}</div>
+          <p class="hint" style="margin:0;text-align:center">${pool.length} pictures to choose from. <button class="pill sm" id="lso">Sign out of library</button></p></div>`;
+        root.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { L.grp = b.dataset.g; L.topic = 'All'; ctx.sfx('tap'); reset(); }));
+        root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { L.topic = b.dataset.t; ctx.sfx('tap'); reset(); }));
+        root.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { L.diff = b.dataset.d; ctx.sfx('tap'); reset(); }));
+        root.querySelector('#lage').addEventListener('click', () => { L.age = !L.age; ctx.sfx('tap'); reset(); });
+        root.querySelector('[data-cat]').addEventListener('click', () => { cat = 'My pictures'; chooser(); });
+        root.querySelector('#more').addEventListener('click', () => { ctx.sfx('pop'); libChooser(); });
+        root.querySelector('#lso').addEventListener('click', () => { Lib.signOut(); ctx.sfx('tap'); libSignIn(); });
+        root.querySelectorAll('img[data-p]').forEach((im) => Lib.fileUrl(im.dataset.p).then((u) => { if (im.isConnected) im.src = u; }).catch(() => {}));
+        root.querySelectorAll('.pic').forEach((b) => b.addEventListener('click', async () => {
+          const r = L.shown.find((x) => x.id === b.dataset.id); ctx.sfx('pop'); ctx.setStatus('Getting your picture…');
+          try {
+            const u = await Lib.fileUrl(r.canvas_path), img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+            const sc = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight));
+            paintEditor(root, ctx, { lines: u, w: Math.round(img.naturalWidth * sc), h: Math.round(img.naturalHeight * sc), name: r.title, file: 'kwibo-' + r.id, back: () => libChooser(false), backLabel: 'Other pictures' });
+          } catch (e) { ctx.sfx('bad'); ctx.setStatus(e.message === 'signed-out' ? 'Please sign in again.' : 'Could not load that picture. Try again.'); if (e.message === 'signed-out') libSignIn('Please sign in again.'); }
+        }));
+      }
       function chooser(redo = true) {
         if (cat === 'My pictures' && !num) return mineChooser();
+        if (!num && Lib.enabled()) return libChooser();
         if (redo) refresh(true);
         ctx.setStatus(num ? 'Pick a picture to colour by number' : 'Pick a picture to colour'); ctx.mood('happy');
         const pool = picturesFor(level, cat);
